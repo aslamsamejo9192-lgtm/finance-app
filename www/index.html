@@ -1,0 +1,2472 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Finance App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        color-scheme: light dark;
+        --bg: #eef0f3;
+        --app-bg: #f4f5f7;
+        --surface: #ffffff;
+        --surface-2: #f1f2f5;
+        --ink: #14161a;
+        --ink-2: #3c4048;
+        --muted: #8b9099;
+        --line: #e6e8ec;
+        --blue: #2f7fe0;
+        --blue-soft: #e8f1fc;
+        --orange: #e86a17;
+        --green: #1d9e6c;
+        --nav-bg: #131418;
+        --nav-ink: #9ea3ad;
+        --card-black: #17181d;
+        --shadow: 0 10px 30px rgba(20, 22, 26, 0.08);
+        --sheet-shadow: 0 -12px 40px rgba(20, 22, 26, 0.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #08090b;
+          --app-bg: #101215;
+          --surface: #1a1c20;
+          --surface-2: #23262c;
+          --ink: #f2f3f5;
+          --ink-2: #c9ccd2;
+          --muted: #8f959f;
+          --line: #2a2d33;
+          --blue-soft: #16283f;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+          --sheet-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+      img, svg { display: block; }
+
+      /* Faint backdrop word, like the design board */
+      .backdrop-word {
+        display: none;
+      }
+      @media (min-width: 760px) {
+        .backdrop-word {
+          display: block;
+          position: fixed;
+          top: 26px;
+          left: 0; right: 0;
+          text-align: center;
+          font-size: clamp(64px, 11vw, 150px);
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          color: var(--ink);
+          opacity: 0.05;
+          pointer-events: none;
+          user-select: none;
+          z-index: 0;
+        }
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        max-width: 430px;
+        margin: 0 auto;
+        min-height: 100dvh;
+        background: var(--app-bg);
+        padding: 0 18px 120px;
+      }
+      @media (min-width: 760px) {
+        .app {
+          margin-top: 28px;
+          margin-bottom: 28px;
+          min-height: auto;
+          border-radius: 44px;
+          box-shadow: 0 30px 80px rgba(20, 22, 26, 0.22);
+          padding-top: 6px;
+          overflow: hidden;
+        }
+      }
+
+      /* ---------- Header ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 18px 2px 14px;
+      }
+      .avatar {
+        width: 46px; height: 46px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #3f9e63, #1d6e46);
+        color: #fff;
+        font-weight: 800;
+        font-size: 15px;
+        display: flex; align-items: center; justify-content: center;
+        flex: none;
+        box-shadow: var(--shadow);
+      }
+      .topbar .spacer { flex: 1; }
+      .icon-btn {
+        width: 46px; height: 46px;
+        border-radius: 50%;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        display: flex; align-items: center; justify-content: center;
+        position: relative;
+        color: var(--ink);
+        flex: none;
+      }
+      .icon-btn svg { width: 21px; height: 21px; }
+      .badge-dot {
+        position: absolute;
+        top: 9px; right: 10px;
+        width: 9px; height: 9px;
+        border-radius: 50%;
+        background: #e5484d;
+        border: 2px solid var(--surface);
+      }
+
+      /* ---------- Screens ---------- */
+      .screen { display: none; }
+      .screen.active { display: block; animation: fadeIn 0.22s ease; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) {
+        .screen.active { animation: none; }
+        * { transition: none !important; }
+      }
+
+      .panel {
+        background: var(--surface);
+        border-radius: 26px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+      }
+      .panel + .panel { margin-top: 14px; }
+      .panel h2 {
+        margin: 0 0 14px;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      /* ---------- Bank card ---------- */
+      .bank-card {
+        position: relative;
+        border-radius: 26px;
+        background:
+          radial-gradient(120% 90% at 85% -10%, #2c2e36 0%, transparent 55%),
+          linear-gradient(150deg, #23242b 0%, var(--card-black) 55%, #101116 100%);
+        color: #fff;
+        padding: 20px 20px 18px;
+        overflow: hidden;
+        box-shadow: 0 18px 36px rgba(15, 16, 20, 0.35);
+      }
+      .bank-card::after {
+        content: "";
+        position: absolute;
+        inset: 9px;
+        border: 1.5px dashed rgba(255, 255, 255, 0.22);
+        border-radius: 19px;
+        pointer-events: none;
+      }
+      .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        z-index: 2;
+      }
+      .mc { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #e8e9ec; }
+      .mc-circles { display: flex; }
+      .mc-circles span { width: 22px; height: 22px; border-radius: 50%; display: block; }
+      .mc-circles .r { background: #eb001b; }
+      .mc-circles .y { background: #f79e1b; margin-left: -9px; mix-blend-mode: screen; opacity: 0.92; }
+      .card-number { font-size: 13.5px; letter-spacing: 0.08em; color: #d7d9de; font-weight: 600; }
+      .card-wave { margin: 6px -20px 0; opacity: 0.5; }
+      .card-bottom {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        position: relative;
+        z-index: 2;
+        margin-top: 26px;
+      }
+      .card-limit-label { font-size: 12px; color: #a7abb4; font-weight: 500; }
+      .card-limit-value { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; margin-top: 2px; display: flex; align-items: center; gap: 8px; }
+      .eye-btn {
+        width: 36px; height: 36px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.12);
+        color: #d7d9de;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .eye-btn svg { width: 17px; height: 17px; }
+      .eye-btn.light { background: var(--surface-2); color: var(--muted); box-shadow: none; }
+      .frozen-chip {
+        display: none;
+        position: absolute;
+        top: 64px; right: 20px;
+        z-index: 3;
+        background: #7ec3f5;
+        color: #0b2a47;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        padding: 5px 10px;
+        border-radius: 999px;
+        text-transform: uppercase;
+      }
+      .bank-card.frozen .frozen-chip { display: block; }
+      .bank-card.frozen .card-inner-dim { opacity: 0.45; filter: saturate(0.4); }
+
+      /* Quick actions */
+      .quick-actions { display: flex; gap: 10px; margin-top: 14px; }
+      .qa {
+        flex: 1;
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 14px 6px 12px;
+        display: flex; flex-direction: column; align-items: center; gap: 7px;
+        font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+        min-height: 76px;
+        justify-content: center;
+      }
+      .qa svg { width: 22px; height: 22px; color: var(--ink); }
+      .qa.on { background: #dff0fd; color: #0b4d8f; }
+      .qa.on svg { color: #0b6ec9; }
+      @media (prefers-color-scheme: dark) { .qa.on { background: #17334f; color: #bcdcff; } .qa.on svg { color: #7ec3f5; } }
+
+      /* ---------- Lists ---------- */
+      .pay-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 13px 2px;
+        border-bottom: 1px solid var(--line);
+      }
+      .pay-item:last-child { border-bottom: none; padding-bottom: 2px; }
+      .pay-row { display: flex; align-items: center; gap: 12px; }
+      .thumb {
+        width: 46px; height: 46px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        display: flex; align-items: center; justify-content: center;
+        flex: none;
+        color: var(--ink-2);
+      }
+      .thumb svg { width: 24px; height: 24px; }
+      .pay-main { flex: 1; min-width: 0; }
+      .pay-name { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pay-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+      .pay-right { text-align: right; flex: none; }
+      .pay-amount { font-size: 14.5px; font-weight: 800; }
+      .pay-date { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+      .pay-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-left: 58px; }
+      .tag { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+      .status-paid { font-size: 12px; font-weight: 700; color: var(--blue); }
+      .status-paynow { font-size: 12px; font-weight: 800; color: var(--orange); }
+
+      /* Wallet */
+      .balance-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+      .balance-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .balance-value { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
+      .balance-split { display: flex; gap: 10px; margin-top: 16px; }
+      .split-box {
+        flex: 1;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 12px 10px;
+        text-align: center;
+      }
+      .split-box .k { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+      .split-box .v { font-size: 16.5px; font-weight: 800; margin-top: 3px; }
+
+      .limit-track {
+        position: relative;
+        height: 16px;
+        border-radius: 999px;
+        background: repeating-linear-gradient(-45deg, #bcd8f7 0 5px, #dcecfb 5px 10px);
+        overflow: visible;
+        margin: 6px 0 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .limit-track { background: repeating-linear-gradient(-45deg, #2c4a6e 0 5px, #22364f 5px 10px); }
+      }
+      .limit-fill {
+        position: absolute; inset: 0 auto 0 0;
+        background: linear-gradient(90deg, #57a7f2, #2f7fe0);
+        border-radius: 999px;
+        width: 2%;
+        transition: width 0.35s ease;
+      }
+      .limit-knob {
+        position: absolute; top: 50%;
+        width: 22px; height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 6px solid var(--blue);
+        transform: translate(-50%, -50%);
+        box-shadow: 0 2px 8px rgba(20, 22, 26, 0.25);
+        transition: left 0.35s ease;
+      }
+      .limit-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 600; }
+      .limit-meta .amt { color: var(--ink-2); }
+      .set-limits {
+        width: 100%;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 13px 2px 2px;
+        margin-top: 10px;
+        border-top: 1px solid var(--line);
+        font-size: 14px; font-weight: 700;
+        min-height: 44px;
+      }
+      .set-limits svg { width: 18px; height: 18px; color: var(--ink-2); }
+
+      .day-label { font-size: 12.5px; color: var(--muted); font-weight: 600; margin: 14px 0 2px; }
+      .day-label:first-of-type { margin-top: 0; }
+      .txn {
+        width: 100%;
+        display: flex; align-items: center; gap: 12px;
+        padding: 11px 0;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        min-height: 62px;
+      }
+      .txn:last-child { border-bottom: none; }
+      .txn-logo {
+        width: 44px; height: 44px; border-radius: 50%;
+        background: #14161a; color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 19px;
+        flex: none;
+      }
+      @media (prefers-color-scheme: dark) { .txn-logo { background: #2c2f36; } }
+      .txn-logo.flip { background: #f8e71c; color: #172b8f; font-size: 17px; font-style: italic; }
+      .txn-main { flex: 1; min-width: 0; }
+      .txn-name { font-size: 14.5px; font-weight: 700; }
+      .txn-date { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+      .txn-right { text-align: right; flex: none; }
+      .txn-amount { font-size: 14.5px; font-weight: 800; }
+      .txn-time { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+      /* Stats */
+      .stat-total { font-size: 13px; color: var(--muted); font-weight: 600; }
+      .stat-big { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+      .bars { display: flex; align-items: flex-end; gap: 10px; height: 150px; margin-top: 18px; }
+      .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+      .bar { width: 100%; max-width: 34px; border-radius: 9px 9px 4px 4px; background: var(--surface-2); position: relative; }
+      .bar.hot { background: linear-gradient(180deg, #57a7f2, #2f7fe0); }
+      .bar-lab { font-size: 11px; color: var(--muted); font-weight: 600; }
+      .cat-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+      .cat-row:last-child { border-bottom: none; }
+      .cat-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+      .cat-name { flex: 1; font-size: 14px; font-weight: 600; }
+      .cat-amt { font-size: 14px; font-weight: 800; }
+      .cat-pct { font-size: 12px; color: var(--muted); width: 36px; text-align: right; font-weight: 600; }
+
+      /* Profile */
+      .profile-head { display: flex; align-items: center; gap: 14px; }
+      .profile-head .avatar { width: 58px; height: 58px; font-size: 19px; }
+      .profile-name { font-size: 18px; font-weight: 800; }
+      .profile-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+      .setting-row {
+        width: 100%;
+        display: flex; align-items: center; gap: 12px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        font-size: 14.5px; font-weight: 600;
+        min-height: 52px;
+      }
+      .setting-row:last-child { border-bottom: none; }
+      .setting-row .thumb { width: 40px; height: 40px; border-radius: 12px; }
+      .setting-row .thumb svg { width: 19px; height: 19px; }
+      .setting-row .chev { margin-left: auto; color: var(--muted); }
+      .switch {
+        margin-left: auto;
+        width: 48px; height: 28px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        position: relative;
+        flex: none;
+        min-height: 28px;
+      }
+      .switch::after {
+        content: "";
+        position: absolute; top: 2px; left: 2px;
+        width: 22px; height: 22px; border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+        transition: left 0.2s ease;
+      }
+      .switch[aria-checked="true"] { background: var(--blue); border-color: var(--blue); }
+      .switch[aria-checked="true"]::after { left: 22px; }
+
+      /* ---------- Bottom nav ---------- */
+      .bottom-nav {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(16px, env(safe-area-inset-bottom));
+        width: min(392px, calc(100% - 36px));
+        background: var(--nav-bg);
+        border-radius: 999px;
+        display: flex;
+        padding: 7px;
+        gap: 4px;
+        box-shadow: 0 16px 40px rgba(10, 10, 14, 0.4);
+        z-index: 40;
+      }
+      .nav-btn {
+        flex: 1;
+        display: flex; align-items: center; justify-content: center; gap: 7px;
+        height: 48px;
+        border-radius: 999px;
+        color: var(--nav-ink);
+        font-size: 13.5px; font-weight: 700;
+      }
+      .nav-btn svg { width: 20px; height: 20px; flex: none; }
+      .nav-btn .nav-label { display: none; }
+      .nav-btn.active { background: #2a2b31; color: #fff; flex: 1.5; }
+      .nav-btn.active .nav-label { display: inline; }
+
+      /* ---------- Sheet ---------- */
+      .scrim {
+        position: fixed; inset: 0;
+        background: rgba(10, 11, 14, 0.45);
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.25s ease;
+        z-index: 50;
+      }
+      .scrim.open { opacity: 1; pointer-events: auto; }
+      .sheet {
+        position: fixed;
+        left: 50%;
+        bottom: 0;
+        transform: translate(-50%, 105%);
+        width: min(430px, 100%);
+        background: var(--surface);
+        border-radius: 28px 28px 0 0;
+        box-shadow: var(--sheet-shadow);
+        padding: 12px 22px calc(22px + env(safe-area-inset-bottom));
+        z-index: 60;
+        transition: transform 0.3s cubic-bezier(0.32, 0.72, 0.24, 1);
+        max-height: 82dvh;
+        overflow-y: auto;
+      }
+      .sheet.open { transform: translate(-50%, 0); }
+      .sheet-grip { width: 42px; height: 5px; border-radius: 999px; background: var(--line); margin: 2px auto 16px; }
+      .sheet h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+      .sheet .sheet-sub { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+      .detail-row { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+      .detail-row:last-of-type { border-bottom: none; }
+      .detail-row .k { color: var(--muted); font-weight: 600; flex: none; }
+      .detail-row .v { font-weight: 700; text-align: right; word-break: break-all; }
+      .sheet-btn {
+        width: 100%;
+        margin-top: 16px;
+        background: var(--ink);
+        color: var(--app-bg);
+        border-radius: 16px;
+        padding: 14px;
+        font-size: 15px; font-weight: 800;
+        min-height: 50px;
+      }
+      @media (prefers-color-scheme: dark) { .sheet-btn { background: #f2f3f5; color: #14161a; } }
+      .sheet-btn.secondary { background: var(--surface-2); color: var(--ink); margin-top: 10px; }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--blue);
+        height: 36px;
+      }
+      .range-value { font-size: 26px; font-weight: 800; text-align: center; margin: 6px 0 2px; }
+      .range-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+      .notif { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+      .notif:last-of-type { border-bottom: none; }
+      .notif .thumb { width: 42px; height: 42px; border-radius: 13px; }
+      .notif .thumb svg { width: 20px; height: 20px; }
+      .notif-title { font-size: 14px; font-weight: 700; }
+      .notif-body { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+      .faq { border-bottom: 1px solid var(--line); }
+      .faq summary {
+        list-style: none;
+        font-size: 14.5px; font-weight: 700;
+        padding: 14px 0;
+        cursor: pointer;
+        display: flex; justify-content: space-between; align-items: center;
+        min-height: 48px;
+      }
+      .faq summary::-webkit-details-marker { display: none; }
+      .faq p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+      /* ---------- Send payment form ---------- */
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 7px; }
+      .field input {
+        width: 100%;
+        padding: 13px 14px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface-2);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+        min-height: 48px;
+      }
+      .field input:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: transparent; }
+      .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+      .chip {
+        padding: 9px 14px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        font-size: 13px; font-weight: 700;
+        color: var(--ink-2);
+        min-height: 38px;
+      }
+      .chip.sel { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .form-error { color: #e5484d; font-size: 12.5px; font-weight: 600; margin: 0; min-height: 16px; }
+      .success-wrap { text-align: center; padding: 6px 0 10px; }
+      .success-icon {
+        width: 64px; height: 64px;
+        border-radius: 50%;
+        background: var(--blue-soft);
+        color: var(--blue);
+        display: inline-flex; align-items: center; justify-content: center;
+        margin-bottom: 12px;
+      }
+      .success-icon svg { width: 30px; height: 30px; }
+      .success-wrap h3 { margin-bottom: 4px; }
+      .success-wrap .sheet-sub { margin-bottom: 4px; }
+
+      /* ---------- Send rupees to a number ---------- */
+      .send-number-banner {
+        width: 100%;
+        margin-top: 14px;
+        display: flex; align-items: center; gap: 12px;
+        text-align: left;
+        background: #0c7a4b;
+        color: #fff;
+        border-radius: 20px;
+        padding: 15px 16px;
+        box-shadow: 0 12px 26px rgba(12, 122, 75, 0.28);
+        min-height: 72px;
+      }
+      .snb-icon {
+        width: 44px; height: 44px; border-radius: 14px;
+        background: rgba(255, 255, 255, 0.16);
+        display: flex; align-items: center; justify-content: center;
+        flex: none;
+      }
+      .snb-icon svg { width: 23px; height: 23px; }
+      .snb-text { flex: 1; min-width: 0; }
+      .snb-title { display: block; font-size: 15px; font-weight: 800; }
+      .snb-sub { display: block; font-size: 12px; opacity: 0.88; margin-top: 2px; font-weight: 600; }
+      .send-number-banner > svg { width: 19px; height: 19px; flex: none; opacity: 0.9; }
+
+      /* ---------- Receipt ---------- */
+      .receipt-card {
+        border: 1.5px dashed var(--line);
+        border-radius: 18px;
+        background: var(--surface-2);
+        padding: 16px 14px 8px;
+        margin-bottom: 4px;
+      }
+      .receipt-head { text-align: center; border-bottom: 1.5px dashed var(--line); padding-bottom: 13px; margin-bottom: 4px; }
+      .receipt-brand { font-size: 11.5px; letter-spacing: 0.14em; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+      .receipt-amt { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 7px; }
+      .receipt-status {
+        display: inline-block; margin-top: 9px;
+        background: #e2f4ea; color: #0c7a4b;
+        font-size: 12px; font-weight: 800;
+        padding: 5px 12px; border-radius: 999px;
+      }
+      @media (prefers-color-scheme: dark) { .receipt-status { background: #123528; color: #5fd598; } }
+      .receipt-card .detail-row { padding: 9px 0; font-size: 13.5px; }
+      a.sheet-btn { display: block; text-align: center; text-decoration: none; line-height: 22px; }
+      .sheet-btn.whatsapp { background: #1faa59; color: #fff; }
+      .sheet-btn.receipt-dl { background: var(--blue); color: #fff; }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 96px;
+        transform: translate(-50%, 16px);
+        background: var(--ink);
+        color: var(--app-bg);
+        font-size: 13.5px; font-weight: 700;
+        padding: 12px 18px;
+        border-radius: 999px;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        z-index: 80;
+        max-width: calc(100% - 40px);
+        text-align: center;
+      }
+      @media (prefers-color-scheme: dark) { .toast { background: #f2f3f5; color: #14161a; } }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      [hidden] { display: none !important; }
+
+      /* ---------- Auth ---------- */
+      .auth-wrap {
+        position: relative; z-index: 1;
+        max-width: 430px; margin: 0 auto;
+        min-height: 100dvh;
+        background: var(--app-bg);
+        padding: 26px 18px 40px;
+        display: flex; flex-direction: column; justify-content: center;
+      }
+      @media (min-width: 760px) {
+        .auth-wrap { margin-top: 28px; margin-bottom: 28px; min-height: auto; border-radius: 44px; box-shadow: 0 30px 80px rgba(20,22,26,0.22); padding-top: 34px; padding-bottom: 34px; }
+      }
+      .auth-card { background: var(--surface); border-radius: 26px; box-shadow: var(--shadow); padding: 24px 20px; }
+      .auth-card h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+      .auth-card .auth-sub { margin: 0 0 20px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+      .auth-btn {
+        width: 100%; background: var(--ink); color: var(--app-bg);
+        border-radius: 16px; padding: 14px; font-size: 15px; font-weight: 800; min-height: 50px;
+      }
+      @media (prefers-color-scheme: dark) { .auth-btn { background: #f2f3f5; color: #14161a; } }
+      .auth-btn.secondary { background: var(--surface-2); color: var(--ink); margin-top: 10px; }
+      .auth-link { display: block; margin: 12px auto 0; font-size: 13px; font-weight: 700; color: var(--blue); min-height: 32px; }
+      .auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 4px; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+      .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .demo-box { margin-top: 14px; background: var(--blue-soft); border-radius: 16px; padding: 13px 14px; font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+      .demo-box b { color: var(--ink); }
+      .demo-box button { color: var(--blue); font-weight: 800; font-size: 12.5px; padding: 2px 0; min-height: 28px; }
+      .pass-wrap { position: relative; }
+      .pass-wrap input { padding-right: 52px; }
+      .pass-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+      .pass-eye svg { width: 19px; height: 19px; }
+      select.field-select {
+        width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px;
+        background: var(--surface-2); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); min-height: 48px;
+      }
+
+      /* ---------- Extra features ---------- */
+      .goal { padding: 12px 0; border-bottom: 1px solid var(--line); }
+      .goal:last-of-type { border-bottom: none; }
+      .goal-top { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 700; }
+      .goal-top .g-amt { font-weight: 800; white-space: nowrap; }
+      .goal-bar { height: 9px; border-radius: 999px; background: var(--surface-2); margin-top: 9px; overflow: hidden; }
+      .goal-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #57a7f2, #2f7fe0); }
+      .goal-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
+      .goal-add { color: var(--blue); font-weight: 800; font-size: 12.5px; min-height: 30px; padding: 2px 4px; }
+      .budget-row { padding: 11px 0; border-bottom: 1px solid var(--line); }
+      .budget-row:last-child { border-bottom: none; }
+      .budget-top { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 700; }
+      .budget-top .b-amt { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+      .io-split { display: flex; gap: 10px; }
+      .io-box { flex: 1; border: 1px solid var(--line); border-radius: 18px; padding: 13px 12px; }
+      .io-box .k { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+      .io-box .v { font-size: 19px; font-weight: 800; margin-top: 3px; }
+      .io-box .d { font-size: 11.5px; font-weight: 700; margin-top: 2px; }
+      .up { color: var(--green); } .down { color: #e5484d; }
+      .biller-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; }
+      .biller {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px;
+        padding: 12px 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+        font-size: 12px; font-weight: 700; color: var(--ink-2); min-height: 74px; justify-content: center;
+      }
+      .biller svg { width: 22px; height: 22px; }
+      .biller.sel { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .qr-box {
+        width: 168px; height: 168px; margin: 4px auto 14px;
+        background: #fff; border: 1px solid var(--line); border-radius: 18px;
+        display: flex; align-items: center; justify-content: center; padding: 14px;
+      }
+      .logout-btn {
+        width: 100%; background: #fdecec; color: #c62f35; border-radius: 16px;
+        padding: 14px; font-size: 15px; font-weight: 800; min-height: 50px;
+      }
+      @media (prefers-color-scheme: dark) { .logout-btn { background: #3d1d20; color: #ff9a9e; } }
+      .search-input {
+        width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
+        background: var(--surface-2); font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); min-height: 46px; margin-bottom: 10px;
+      }
+      .search-input:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: transparent; }
+      .no-results { display: none; font-size: 13px; color: var(--muted); font-weight: 600; padding: 10px 0 4px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop-word" aria-hidden="true">FINANCE APP</div>
+
+    <!-- ============ AUTH ============ -->
+    <div class="auth-wrap" id="authWrap">
+      <div class="auth-card">
+        <!-- Login -->
+        <div id="loginView">
+          <h1>Welcome back</h1>
+          <p class="auth-sub">Log in to your account to see your card, balance and payments.</p>
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="loginPass">Password</label>
+            <div class="pass-wrap">
+              <input type="password" id="loginPass" placeholder="Your password" autocomplete="current-password" />
+              <button class="pass-eye" data-pass-eye="loginPass" aria-label="Show or hide password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="form-error" id="loginError"></p>
+          <button class="auth-btn" id="loginBtn">Log in</button>
+          <button class="auth-link" id="forgotLink">Forgot password?</button>
+          <div class="demo-box">
+            <b>Demo account</b> — email <b>demo@finance.app</b>, password <b>demo1234</b>.<br />
+            <button id="fillDemo">Use demo account</button>
+          </div>
+          <div class="auth-divider">NEW HERE?</div>
+          <button class="auth-btn secondary" id="showSignup">Create an account</button>
+        </div>
+
+        <!-- Create account -->
+        <div id="signupView" hidden>
+          <h1>Create account</h1>
+          <p class="auth-sub">Open your account in a minute — name, email and a password is all it takes.</p>
+          <div class="field">
+            <label for="suName">Full name</label>
+            <input type="text" id="suName" placeholder="Your full name" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="suEmail">Email</label>
+            <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="suPhone">Phone number</label>
+            <input type="tel" id="suPhone" placeholder="03XX XXXXXXX" autocomplete="tel" />
+          </div>
+          <div class="field">
+            <label>Account type</label>
+            <div class="chip-row" style="margin-bottom:0;">
+              <button class="chip sel" data-acct-type="Savings">Savings</button>
+              <button class="chip" data-acct-type="Current">Current</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="suPass">Password</label>
+            <div class="pass-wrap">
+              <input type="password" id="suPass" placeholder="At least 6 characters" autocomplete="new-password" />
+              <button class="pass-eye" data-pass-eye="suPass" aria-label="Show or hide password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="suPass2">Confirm password</label>
+            <input type="password" id="suPass2" placeholder="Repeat your password" autocomplete="new-password" />
+          </div>
+          <p class="form-error" id="signupError"></p>
+          <button class="auth-btn" id="signupBtn">Create account</button>
+          <button class="auth-link" id="showLogin">Already have an account? Log in</button>
+        </div>
+
+        <!-- Forgot / reset -->
+        <div id="forgotView" hidden>
+          <h1>Reset password</h1>
+          <p class="auth-sub">Enter the email of an account created in this app and set a new password.</p>
+          <div class="field">
+            <label for="fpEmail">Email</label>
+            <input type="email" id="fpEmail" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="fpPass">New password</label>
+            <input type="password" id="fpPass" placeholder="At least 6 characters" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label for="fpPass2">Confirm new password</label>
+            <input type="password" id="fpPass2" placeholder="Repeat the new password" autocomplete="new-password" />
+          </div>
+          <p class="form-error" id="forgotError"></p>
+          <button class="auth-btn" id="resetBtn">Reset password</button>
+          <button class="auth-link" id="forgotBack">Back to log in</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="app" id="mainApp" hidden>
+      <!-- Header -->
+      <header class="topbar">
+        <button class="avatar" id="avatarBtn" aria-label="Open profile">MA</button>
+        <div class="spacer"></div>
+        <button class="icon-btn" id="supportBtn" aria-label="Support">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5z"/></svg>
+        </button>
+        <button class="icon-btn" id="bellBtn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="badge-dot" id="bellDot"></span>
+        </button>
+      </header>
+
+      <!-- ============ HOME ============ -->
+      <section class="screen active" id="screen-home">
+        <div class="bank-card" id="bankCard">
+          <span class="frozen-chip">Frozen</span>
+          <div class="card-inner-dim">
+            <div class="card-top">
+              <div class="mc">
+                <span class="mc-circles" aria-hidden="true"><span class="r"></span><span class="y"></span></span>
+                Master Card
+              </div>
+              <div class="card-number">3745 6987 4096 3960</div>
+            </div>
+            <svg class="card-wave" viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true" width="100%" height="26">
+              <path d="M0 6 Q 60 26 130 14 T 270 10 T 400 18" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.6" stroke-dasharray="5 5"/>
+            </svg>
+            <div class="card-bottom">
+              <div>
+                <div class="card-limit-label">Limit Card</div>
+                <div class="card-limit-value">
+                  <span class="amount" data-amount="$43,865.00">$43,865.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="eye-btn" data-eye style="position:absolute; right:20px; bottom:18px; z-index:3;" aria-label="Hide or show amounts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <div class="quick-actions">
+          <button class="qa" id="sendBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+            Send Payment
+          </button>
+          <button class="qa" id="detailsBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            Card Details
+          </button>
+          <button class="qa" id="freezeBtn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="m16 15 2 2 4-4" transform="translate(-4 -1) scale(0.9)"/></svg>
+            <span id="freezeLabel">Freeze Card</span>
+          </button>
+          <button class="qa" id="moreBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="8" cy="12" r="0.5" fill="currentColor"/><circle cx="12" cy="12" r="0.5" fill="currentColor"/><circle cx="16" cy="12" r="0.5" fill="currentColor"/></svg>
+            More
+          </button>
+        </div>
+
+        <div class="quick-actions">
+          <button class="qa" id="addMoneyBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+            Add Money
+          </button>
+          <button class="qa" id="requestBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+            Request
+          </button>
+          <button class="qa" id="billsBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+            Pay Bills
+          </button>
+          <button class="qa" id="qrBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>
+            QR Pay
+          </button>
+        </div>
+
+        <button class="send-number-banner" id="sendNumberBtn">
+          <span class="snb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/><path d="m16 6 5-3-3 5"/></svg></span>
+          <span class="snb-text">
+            <span class="snb-title">Send Rupees to a Mobile Number</span>
+            <span class="snb-sub">Raast · JazzCash · Easypaisa · Bank — instant receipt</span>
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+
+        <div class="panel" style="margin-top:14px;">
+          <h2>Payment History</h2>
+
+          <button class="pay-item" data-txn='{"name":"Mac mini M4","merchant":"Amazon.com","amount":"-$628.71","date":"1 January, 2026","tag":"% amazon sale offer","status":"Paid Successfully","category":"Electronics"}'>
+            <span class="pay-row">
+              <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 21h10"/><path d="M12 17v4"/><circle cx="17.5" cy="12.5" r="0.6" fill="currentColor"/></svg></span>
+              <span class="pay-main">
+                <span class="pay-name">Mac mini M4</span>
+                <span class="pay-sub" style="display:block;">Amazon.com</span>
+              </span>
+              <span class="pay-right">
+                <span class="pay-amount">-$628.71</span>
+                <span class="pay-date" style="display:block;">1 January, 2026</span>
+              </span>
+            </span>
+            <span class="pay-foot">
+              <span class="tag">% amazon sale offer</span>
+              <span class="status-paid">Paid Successfully</span>
+            </span>
+          </button>
+
+          <button class="pay-item" data-txn='{"name":"Kreo Gaming Keyboard","merchant":"Amazon.com","amount":"-$29.25","date":"2 January, 2026","tag":"Amazon&#39;s Choice","status":"Paid Successfully","category":"Electronics"}'>
+            <span class="pay-row">
+              <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg></span>
+              <span class="pay-main">
+                <span class="pay-name">Kreo Gaming Keyboard</span>
+                <span class="pay-sub" style="display:block;">Amazon.com</span>
+              </span>
+              <span class="pay-right">
+                <span class="pay-amount">-$29.25</span>
+                <span class="pay-date" style="display:block;">2 January, 2026</span>
+              </span>
+            </span>
+            <span class="pay-foot">
+              <span class="tag">Amazon's Choice</span>
+              <span class="status-paid">Paid Successfully</span>
+            </span>
+          </button>
+
+          <button class="pay-item" id="ps5Item" data-txn='{"name":"PS5","merchant":"Amazon.com","amount":"-$836.94","date":"3 January, 2026","tag":"EMI · Due date 18 January","status":"Pay Now","category":"Gaming"}'>
+            <span class="pay-row">
+              <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 5A3 3 0 0 0 7.4 18L9 16.5h6L16.6 18a3 3 0 0 0 4.4-2.4l.9-5A4.7 4.7 0 0 0 17.3 5z"/></svg></span>
+              <span class="pay-main">
+                <span class="pay-name">PS5</span>
+                <span class="pay-sub" style="display:block;">Amazon.com</span>
+              </span>
+              <span class="pay-right">
+                <span class="pay-amount">-$836.94</span>
+                <span class="pay-date" style="display:block;">3 January, 2026</span>
+              </span>
+            </span>
+            <span class="pay-foot">
+              <span class="tag">EMI · Due date 18 January</span>
+              <span class="status-paynow" id="ps5Status">Pay Now</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ WALLET ============ -->
+      <section class="screen" id="screen-wallet">
+        <div class="panel">
+          <div class="balance-label">Total Balance</div>
+          <div class="balance-row">
+            <div class="balance-value amount" data-amount="$548,750.87">$548,750.87</div>
+            <button class="eye-btn light" data-eye aria-label="Hide or show amounts">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="balance-split">
+            <div class="split-box">
+              <div class="k">Payment Next</div>
+              <div class="v amount" id="paymentNext" data-amount="$43,865.00">$43,865.00</div>
+            </div>
+            <div class="split-box">
+              <div class="k">Payment Completed</div>
+              <div class="v amount" data-amount="$547,876.04">$547,876.04</div>
+            </div>
+          </div>
+          <button class="sheet-btn" id="sendBtnWallet" style="margin-top:14px;">Send Payment</button>
+        </div>
+
+        <div class="panel">
+          <h2>Card Limits</h2>
+          <div class="limit-track" aria-hidden="true">
+            <div class="limit-fill" id="limitFill"></div>
+            <div class="limit-knob" id="limitKnob"></div>
+          </div>
+          <div class="limit-meta">
+            <span>Today Limits</span>
+            <span><span class="amt amount" id="spentToday" data-amount="$659.49">$659.49</span> <span class="amt">/</span><span class="amt amount" id="limitTotal" data-amount="$43,865.00">$43,865.00</span></span>
+          </div>
+          <button class="set-limits" id="setLimitsBtn">
+            Set card limits
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="panel">
+          <h2>Savings Goals</h2>
+          <div id="goalsList"></div>
+          <button class="sheet-btn secondary" id="newGoalBtn" style="margin-top:12px;">+ New savings goal</button>
+        </div>
+
+        <div class="panel">
+          <h2>Transactions</h2>
+          <input type="search" class="search-input" id="txnSearch" placeholder="Search transactions…" aria-label="Search transactions" />
+          <div class="chip-row" id="txnFilters">
+            <button class="chip sel" data-filter="all">All</button>
+            <button class="chip" data-filter="Shopping">Shopping</button>
+            <button class="chip" data-filter="Transfer">Transfers</button>
+            <button class="chip" data-filter="Bills">Bills</button>
+            <button class="chip" data-filter="Top-up">Top-ups</button>
+            <button class="chip" data-filter="Entertainment">Entertainment</button>
+          </div>
+          <div class="no-results" id="txnNoResults">No transactions match your search.</div>
+          <div class="day-label">Today</div>
+
+          <button class="txn" data-txn='{"name":"Amazon.com","merchant":"Amazon.com","amount":"$86.59","date":"Nov 18, 2025 · 9:34 AM","tag":"Online shopping","status":"Completed","category":"Shopping"}'>
+            <span class="txn-logo">a</span>
+            <span class="txn-main">
+              <span class="txn-name">Amazon.com</span>
+              <span class="txn-date" style="display:block;">Nov 18, 2025</span>
+            </span>
+            <span class="txn-right">
+              <span class="txn-amount">$86.59</span>
+              <span class="txn-time" style="display:block;">9:34 AM</span>
+            </span>
+          </button>
+
+          <button class="txn" data-txn='{"name":"Flipkart.com","merchant":"Flipkart.com","amount":"$30.45","date":"Sep 24, 2025 · 8:49 AM","tag":"Online shopping","status":"Completed","category":"Shopping"}'>
+            <span class="txn-logo flip">f</span>
+            <span class="txn-main">
+              <span class="txn-name">Flipkart.com</span>
+              <span class="txn-date" style="display:block;">Sep 24, 2025</span>
+            </span>
+            <span class="txn-right">
+              <span class="txn-amount">$30.45</span>
+              <span class="txn-time" style="display:block;">8:49 AM</span>
+            </span>
+          </button>
+
+          <div class="day-label">Yesterday</div>
+
+          <button class="txn" data-txn='{"name":"Apple.com","merchant":"Apple.com","amount":"$260.92","date":"Oct 22, 2025 · 10:00 AM","tag":"App Store &amp; services","status":"Completed","category":"Entertainment"}'>
+            <span class="txn-logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.77-1-1.94.03-3.72 1.13-4.72 2.86-2.01 3.49-.51 8.66 1.45 11.5.96 1.39 2.1 2.95 3.6 2.89 1.45-.06 2-.93 3.74-.93s2.24.93 3.77.9c1.56-.02 2.55-1.41 3.5-2.8 1.1-1.61 1.56-3.17 1.58-3.25-.03-.01-3.04-1.17-3.07-4.61zM14.16 4.06c.8-.97 1.34-2.31 1.19-3.65-1.15.05-2.55.77-3.38 1.73-.74.86-1.39 2.23-1.22 3.55 1.29.1 2.6-.65 3.41-1.63z"/></svg></span>
+            <span class="txn-main">
+              <span class="txn-name">Apple.com</span>
+              <span class="txn-date" style="display:block;">Oct 22, 2025</span>
+            </span>
+            <span class="txn-right">
+              <span class="txn-amount">$260.92</span>
+              <span class="txn-time" style="display:block;">10:00 AM</span>
+            </span>
+          </button>
+
+          <button class="txn" data-txn='{"name":"Apple.com","merchant":"Apple.com","amount":"$300.00","date":"Oct 22, 2025 · 9:50 AM","tag":"App Store &amp; services","status":"Completed","category":"Entertainment"}'>
+            <span class="txn-logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.77-1-1.94.03-3.72 1.13-4.72 2.86-2.01 3.49-.51 8.66 1.45 11.5.96 1.39 2.1 2.95 3.6 2.89 1.45-.06 2-.93 3.74-.93s2.24.93 3.77.9c1.56-.02 2.55-1.41 3.5-2.8 1.1-1.61 1.56-3.17 1.58-3.25-.03-.01-3.04-1.17-3.07-4.61zM14.16 4.06c.8-.97 1.34-2.31 1.19-3.65-1.15.05-2.55.77-3.38 1.73-.74.86-1.39 2.23-1.22 3.55 1.29.1 2.6-.65 3.41-1.63z"/></svg></span>
+            <span class="txn-main">
+              <span class="txn-name">Apple.com</span>
+              <span class="txn-date" style="display:block;">Oct 22, 2025</span>
+            </span>
+            <span class="txn-right">
+              <span class="txn-amount">$300.00</span>
+              <span class="txn-time" style="display:block;">9:50 AM</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ STATS ============ -->
+      <section class="screen" id="screen-stats">
+        <div class="panel">
+          <div class="stat-total">Total spent · Last 6 months</div>
+          <div class="stat-big">$4,286.40</div>
+          <div class="bars" role="img" aria-label="Monthly spending bar chart: August 520 dollars, September 745, October 890, November 677, December 612, January 842.">
+            <div class="bar-col"><div class="bar" style="height:58%"></div><div class="bar-lab">Aug</div></div>
+            <div class="bar-col"><div class="bar" style="height:78%"></div><div class="bar-lab">Sep</div></div>
+            <div class="bar-col"><div class="bar hot" style="height:96%"></div><div class="bar-lab">Oct</div></div>
+            <div class="bar-col"><div class="bar" style="height:72%"></div><div class="bar-lab">Nov</div></div>
+            <div class="bar-col"><div class="bar" style="height:65%"></div><div class="bar-lab">Dec</div></div>
+            <div class="bar-col"><div class="bar" style="height:90%"></div><div class="bar-lab">Jan</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Spending by Category</h2>
+          <div class="cat-row"><span class="cat-dot" style="background:#2f7fe0"></span><span class="cat-name">Shopping</span><span class="cat-amt">$1,971.74</span><span class="cat-pct">46%</span></div>
+          <div class="cat-row"><span class="cat-dot" style="background:#1d9e6c"></span><span class="cat-name">Bills &amp; Utilities</span><span class="cat-amt">$943.01</span><span class="cat-pct">22%</span></div>
+          <div class="cat-row"><span class="cat-dot" style="background:#e86a17"></span><span class="cat-name">Food &amp; Dining</span><span class="cat-amt">$771.55</span><span class="cat-pct">18%</span></div>
+          <div class="cat-row"><span class="cat-dot" style="background:#8b5cf6"></span><span class="cat-name">Travel</span><span class="cat-amt">$600.10</span><span class="cat-pct">14%</span></div>
+        </div>
+
+        <div class="panel">
+          <h2>Income vs Expenses · This month</h2>
+          <div class="io-split">
+            <div class="io-box">
+              <div class="k">Income</div>
+              <div class="v amount" id="incomeVal" data-amount="$6,250.00">$6,250.00</div>
+              <div class="d up">▲ Salary &amp; top-ups</div>
+            </div>
+            <div class="io-box">
+              <div class="k">Expenses</div>
+              <div class="v amount" id="expenseVal" data-amount="$1,842.30">$1,842.30</div>
+              <div class="d down">▼ Spending &amp; bills</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Monthly Budget</h2>
+          <div id="budgetList"></div>
+          <button class="sheet-btn secondary" id="editBudgetBtn" style="margin-top:12px;">Edit budgets</button>
+        </div>
+
+        <div class="panel">
+          <h2>Rewards</h2>
+          <div class="cat-row"><span class="cat-dot" style="background:#f79e1b"></span><span class="cat-name">Cashback points</span><span class="cat-amt" id="pointsVal">2,450 pts</span></div>
+          <div class="cat-row"><span class="cat-dot" style="background:#1d9e6c"></span><span class="cat-name">Cashback earned</span><span class="cat-amt amount" data-amount="$124.50">$124.50</span></div>
+          <button class="sheet-btn secondary" id="redeemBtn" style="margin-top:12px;">Redeem points</button>
+        </div>
+      </section>
+
+      <!-- ============ PROFILE ============ -->
+      <section class="screen" id="screen-profile">
+        <div class="panel">
+          <div class="profile-head">
+            <div class="avatar" id="profileAvatar">MA</div>
+            <div>
+              <div class="profile-name" id="profileName">Muhammad Aslam</div>
+              <div class="profile-sub" id="profileSub">Master Card ···· 3960</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>My Account</h2>
+          <div class="detail-row"><span class="k">Account holder</span><span class="v" id="acctName">Muhammad Aslam</span></div>
+          <div class="detail-row"><span class="k">Email</span><span class="v" id="acctEmail">demo@finance.app</span></div>
+          <div class="detail-row"><span class="k">Phone</span><span class="v" id="acctPhone">—</span></div>
+          <div class="detail-row"><span class="k">Account type</span><span class="v" id="acctType">Savings</span></div>
+          <div class="detail-row"><span class="k">Account number</span><span class="v" id="acctNumber">3745 6987 4096 3960</span></div>
+          <div class="detail-row"><span class="k">IBAN</span><span class="v" id="acctIban">PK36 FINB 3745 6987 4096 3960</span></div>
+        </div>
+
+        <div class="panel">
+          <h2>Settings</h2>
+          <div class="setting-row">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+            Payment notifications
+            <button class="switch" role="switch" aria-checked="true" data-switch aria-label="Toggle payment notifications"></button>
+          </div>
+          <div class="setting-row">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/></svg></span>
+            Biometric unlock
+            <button class="switch" role="switch" aria-checked="true" data-switch aria-label="Toggle biometric unlock"></button>
+          </div>
+          <div class="setting-row">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+            Hide amounts
+            <button class="switch" role="switch" aria-checked="false" id="hideSwitch" aria-label="Toggle hiding amounts"></button>
+          </div>
+          <button class="setting-row" id="profileLimitsBtn">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--surface)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--surface)"/></svg></span>
+            Card limits
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="setting-row" id="profileSupportBtn">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5z"/></svg></span>
+            Help &amp; support
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="setting-row" id="benefBtn">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
+            Beneficiaries
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="setting-row" id="securityBtn">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            Security &amp; password
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="setting-row" id="profileStatementBtn">
+            <span class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></span>
+            Download statement
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="panel">
+          <button class="logout-btn" id="logoutBtn">Log out</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom nav -->
+    <nav class="bottom-nav" id="mainNav" hidden aria-label="Main">
+      <button class="nav-btn active" data-nav="home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="nav-btn" data-nav="wallet" aria-label="Wallet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
+        <span class="nav-label">Wallet</span>
+      </button>
+      <button class="nav-btn" data-nav="stats" aria-label="Stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>
+        <span class="nav-label">Stats</span>
+      </button>
+      <button class="nav-btn" data-nav="profile" aria-label="Profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        <span class="nav-label">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Sheet + scrim -->
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip"></div>
+      <div id="sheetContent"></div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+        var $ = function (s, c) { return (c || document).querySelector(s); };
+        var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+
+        /* ---------- Screen switching ---------- */
+        var screens = { home: $("#screen-home"), wallet: $("#screen-wallet"), stats: $("#screen-stats"), profile: $("#screen-profile") };
+        function go(name) {
+          Object.keys(screens).forEach(function (k) { screens[k].classList.toggle("active", k === name); });
+          $$(".nav-btn").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-nav") === name); });
+          window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+        }
+        $$(".nav-btn").forEach(function (b) {
+          b.addEventListener("click", function () { go(b.getAttribute("data-nav")); });
+        });
+        $("#avatarBtn").addEventListener("click", function () { go("profile"); });
+
+        /* ---------- Toast ---------- */
+        var toast = $("#toast"), toastTimer = null;
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+        }
+
+        /* ---------- Sheet ---------- */
+        var sheet = $("#sheet"), scrim = $("#scrim"), sheetContent = $("#sheetContent");
+        function openSheet(html) {
+          sheetContent.innerHTML = html;
+          sheet.classList.add("open");
+          scrim.classList.add("open");
+        }
+        function closeSheet() {
+          sheet.classList.remove("open");
+          scrim.classList.remove("open");
+        }
+        scrim.addEventListener("click", closeSheet);
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+        /* ---------- Hide amounts ---------- */
+        var hidden = false;
+        function setHidden(v) {
+          hidden = v;
+          $$(".amount").forEach(function (el) {
+            el.textContent = v ? "$ ••••••" : el.getAttribute("data-amount");
+          });
+          var sw = $("#hideSwitch");
+          if (sw) sw.setAttribute("aria-checked", v ? "true" : "false");
+        }
+        $$("[data-eye]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            setHidden(!hidden);
+            showToast(hidden ? "Amounts hidden" : "Amounts visible");
+          });
+        });
+
+        /* ---------- Freeze card ---------- */
+        var frozen = false;
+        $("#freezeBtn").addEventListener("click", function () {
+          frozen = !frozen;
+          $("#bankCard").classList.toggle("frozen", frozen);
+          $("#freezeLabel").textContent = frozen ? "Unfreeze Card" : "Freeze Card";
+          this.classList.toggle("on", frozen);
+          this.setAttribute("aria-pressed", frozen ? "true" : "false");
+          showToast(frozen ? "Card frozen — payments are blocked" : "Card unfrozen");
+        });
+
+        /* ---------- Card limits ---------- */
+        var limit = 43865, spentToday = 659.49;
+        function money(n) {
+          return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function renderLimit() {
+          var pct = Math.min(100, (spentToday / limit) * 100);
+          /* visual minimum so the knob is visible at tiny percentages */
+          var visual = Math.max(pct, 2);
+          $("#limitFill").style.width = visual + "%";
+          $("#limitKnob").style.left = visual + "%";
+          var total = $("#limitTotal");
+          total.setAttribute("data-amount", money(limit));
+          total.textContent = hidden ? "$ ••••••" : money(limit);
+          var next = $("#paymentNext");
+          next.setAttribute("data-amount", money(limit));
+          next.textContent = hidden ? "$ ••••••" : money(limit);
+          var cardAmt = $("#bankCard .amount");
+          cardAmt.setAttribute("data-amount", money(limit));
+          cardAmt.textContent = hidden ? "$ ••••••" : money(limit);
+          var spentEl = $("#spentToday");
+          spentEl.setAttribute("data-amount", money(spentToday));
+          spentEl.textContent = hidden ? "$ ••••••" : money(spentToday);
+        }
+        renderLimit();
+
+        function openLimits() {
+          openSheet(
+            "<h3>Set card limits</h3>" +
+            "<p class='sheet-sub'>Daily spending limit for your Master Card ···· 3960.</p>" +
+            "<div class='range-value' id='rangeValue'>" + money(limit) + "</div>" +
+            "<p class='range-hint'>Spent today: " + money(spentToday) + "</p>" +
+            "<input type='range' id='limitRange' min='1000' max='60000' step='50' value='" + limit + "' aria-label='Daily card limit' />" +
+            "<button class='sheet-btn' id='saveLimit'>Save limit</button>" +
+            "<button class='sheet-btn secondary' id='cancelSheet'>Cancel</button>"
+          );
+          var range = $("#limitRange"), val = $("#rangeValue");
+          range.addEventListener("input", function () { val.textContent = money(parseFloat(range.value)); });
+          $("#saveLimit").addEventListener("click", function () {
+            limit = parseFloat(range.value);
+            renderLimit();
+            closeSheet();
+            showToast("Daily limit set to " + money(limit));
+          });
+          $("#cancelSheet").addEventListener("click", closeSheet);
+        }
+        $("#setLimitsBtn").addEventListener("click", openLimits);
+        $("#profileLimitsBtn").addEventListener("click", openLimits);
+
+        /* ---------- Send payment ---------- */
+        var balance = 548750.87;
+        var sendContacts = ["Ali Raza", "Fatima Noor", "Bilal Ahmed", "Sara Khan"];
+
+        function escapeHtml(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        function addSentTransactions(name, amt, note) {
+          var now = new Date();
+          var dateStr = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+          var timeStr = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+          var data = {
+            name: name, merchant: "Money transfer", amount: "-" + money(amt),
+            date: dateStr + " · " + timeStr, tag: note || "Sent payment",
+            status: "Sent Successfully", category: "Transfer"
+          };
+
+          var item = document.createElement("button");
+          item.className = "pay-item";
+          item.setAttribute("data-txn", JSON.stringify(data));
+          item.innerHTML =
+            "<span class='pay-row'>" +
+            "<span class='thumb'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='M8 16 16 8'/><path d='M9 8h7v7'/></svg></span>" +
+            "<span class='pay-main'><span class='pay-name'></span><span class='pay-sub' style='display:block;'>Money transfer</span></span>" +
+            "<span class='pay-right'><span class='pay-amount'>-" + money(amt) + "</span><span class='pay-date' style='display:block;'>Today</span></span>" +
+            "</span>" +
+            "<span class='pay-foot'><span class='tag'></span><span class='status-paid'>Sent Successfully</span></span>";
+          item.querySelector(".pay-name").textContent = name;
+          item.querySelector(".tag").textContent = note || "Sent payment";
+          var firstPay = $("#screen-home .pay-item");
+          firstPay.parentNode.insertBefore(item, firstPay);
+          bindTxn(item);
+
+          var txn = document.createElement("button");
+          txn.className = "txn";
+          txn.setAttribute("data-txn", JSON.stringify(data));
+          txn.innerHTML =
+            "<span class='txn-logo'></span>" +
+            "<span class='txn-main'><span class='txn-name'></span><span class='txn-date' style='display:block;'>" + dateStr + "</span></span>" +
+            "<span class='txn-right'><span class='txn-amount'>-" + money(amt) + "</span><span class='txn-time' style='display:block;'>" + timeStr + "</span></span>";
+          txn.querySelector(".txn-logo").textContent = name.charAt(0).toUpperCase();
+          txn.querySelector(".txn-name").textContent = name;
+          var firstTxn = $("#screen-wallet .txn");
+          firstTxn.parentNode.insertBefore(txn, firstTxn);
+          bindTxn(txn);
+        }
+
+        function openSend() {
+          if (frozen) { showToast("Card is frozen — unfreeze it to send a payment"); return; }
+          var chips = sendContacts.map(function (n) {
+            return "<button class='chip' data-contact='" + n + "'>" + n + "</button>";
+          }).join("");
+          openSheet(
+            "<h3>Send Payment</h3>" +
+            "<p class='sheet-sub'>From Master Card ···· 3960 · Balance " + money(balance) + "</p>" +
+            "<div class='field'><label for='sendName'>Send to</label>" +
+            "<div class='chip-row'>" + chips + "</div>" +
+            "<input type='text' id='sendName' placeholder='Recipient name' autocomplete='off' /></div>" +
+            "<div class='field'><label for='sendAmount'>Amount</label>" +
+            "<input type='number' id='sendAmount' placeholder='0.00' min='0' step='0.01' inputmode='decimal' /></div>" +
+            "<div class='field'><label for='sendNote'>Note (optional)</label>" +
+            "<input type='text' id='sendNote' placeholder='What is this for?' autocomplete='off' /></div>" +
+            "<p class='form-error' id='sendError'></p>" +
+            "<button class='sheet-btn' id='confirmSend'>Send payment</button>" +
+            "<button class='sheet-btn secondary' id='cancelSend'>Cancel</button>"
+          );
+          $$(".chip", sheetContent).forEach(function (chip) {
+            chip.addEventListener("click", function () {
+              $$(".chip", sheetContent).forEach(function (c) { c.classList.remove("sel"); });
+              chip.classList.add("sel");
+              $("#sendName").value = chip.getAttribute("data-contact");
+            });
+          });
+          $("#cancelSend").addEventListener("click", closeSheet);
+          $("#confirmSend").addEventListener("click", function () {
+            var name = $("#sendName").value.trim();
+            var amt = parseFloat($("#sendAmount").value);
+            var note = $("#sendNote").value.trim();
+            var err = $("#sendError");
+            if (!name) { err.textContent = "Enter the recipient's name."; return; }
+            if (!amt || amt <= 0) { err.textContent = "Enter an amount greater than $0."; return; }
+            if (amt > balance) { err.textContent = "Amount is more than your balance of " + money(balance) + "."; return; }
+            balance -= amt;
+            spentToday += amt;
+            var balEl = $(".balance-value");
+            balEl.setAttribute("data-amount", money(balance));
+            balEl.textContent = hidden ? "$ ••••••" : money(balance);
+            renderLimit();
+            addSentTransactions(name, amt, note);
+            openSheet(
+              "<div class='success-wrap'>" +
+              "<span class='success-icon'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg></span>" +
+              "<h3>Payment sent</h3>" +
+              "<p class='sheet-sub'>" + money(amt) + " sent to " + escapeHtml(name) + "</p></div>" +
+              "<div class='detail-row'><span class='k'>To</span><span class='v'>" + escapeHtml(name) + "</span></div>" +
+              "<div class='detail-row'><span class='k'>Amount</span><span class='v'>-" + money(amt) + "</span></div>" +
+              "<div class='detail-row'><span class='k'>From</span><span class='v'>Master Card ···· 3960</span></div>" +
+              "<div class='detail-row'><span class='k'>Status</span><span class='v'>Sent Successfully</span></div>" +
+              "<button class='sheet-btn' id='sendDone'>Done</button>"
+            );
+            $("#sendDone").addEventListener("click", function () {
+              closeSheet();
+              showToast("Payment sent to " + name);
+            });
+          });
+        }
+        $("#sendBtn").addEventListener("click", openSend);
+        $("#sendBtnWallet").addEventListener("click", openSend);
+
+        /* ---------- Send rupees to a mobile number + receipt ---------- */
+        function moneyRs(n) {
+          return "Rs " + n.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function normalizePhone(raw) {
+          var d = String(raw || "").replace(/[\s\-()]/g, "");
+          if (d.indexOf("+92") === 0) d = "0" + d.slice(3);
+          else if (d.indexOf("92") === 0 && d.length === 12) d = "0" + d.slice(2);
+          return d;
+        }
+        function validPhone(d) { return /^03\d{9}$/.test(d); }
+        function makeTxnId() {
+          var t = Date.now().toString().slice(-8);
+          var r = Math.floor(1000 + Math.random() * 9000);
+          return "TXN-" + t + "-" + r;
+        }
+        function receiptText(rec) {
+          return [
+            "PAYMENT RECEIPT — Finance App",
+            "------------------------------",
+            "Transaction ID: " + rec.txnId,
+            "Date & time: " + rec.date,
+            "Status: Sent Successfully",
+            "From: " + rec.sender + " (Master Card ···· 3960)",
+            "To: " + rec.name,
+            "Mobile number: " + rec.phone,
+            "Channel: " + rec.channel,
+            "Amount: " + moneyRs(rec.amountNum),
+            "Fee: Rs 0.00",
+            "Total deducted: " + moneyRs(rec.amountNum),
+            rec.note ? "Note: " + rec.note : null,
+            "------------------------------",
+            "Thank you for using Finance App."
+          ].filter(Boolean).join("\n");
+        }
+        function downloadReceipt(rec) {
+          var rows = [
+            ["Transaction ID", rec.txnId],
+            ["Date & time", rec.date],
+            ["Status", "Sent Successfully"],
+            ["From", rec.sender + " (Master Card ···· 3960)"],
+            ["To", rec.name],
+            ["Mobile number", rec.phone],
+            ["Channel", rec.channel],
+            ["Amount", moneyRs(rec.amountNum)],
+            ["Fee", "Rs 0.00"],
+            ["Total deducted", moneyRs(rec.amountNum)]
+          ];
+          if (rec.note) rows.push(["Note", rec.note]);
+          var rowsHtml = rows.map(function (r) {
+            return "<tr><td style='padding:9px 4px;color:#666;border-bottom:1px solid #eee;'>" + escapeHtml(r[0]) + "</td>" +
+              "<td style='padding:9px 4px;font-weight:700;text-align:right;border-bottom:1px solid #eee;'>" + escapeHtml(r[1]) + "</td></tr>";
+          }).join("");
+          var html = "<!doctype html><html><head><meta charset='utf-8' />" +
+            "<title>Payment Receipt " + escapeHtml(rec.txnId) + "</title></head>" +
+            "<body style='font-family:Arial,sans-serif;background:#f4f5f7;margin:0;padding:24px;'>" +
+            "<div style='max-width:420px;margin:0 auto;background:#fff;border:1.5px dashed #cfd4da;border-radius:16px;padding:24px;'>" +
+            "<div style='text-align:center;border-bottom:1.5px dashed #cfd4da;padding-bottom:14px;'>" +
+            "<div style='font-size:11px;letter-spacing:2px;font-weight:700;color:#888;'>FINANCE APP · PAYMENT RECEIPT</div>" +
+            "<div style='font-size:30px;font-weight:800;margin-top:8px;'>" + escapeHtml(moneyRs(rec.amountNum)) + "</div>" +
+            "<div style='display:inline-block;margin-top:8px;background:#e2f4ea;color:#0c7a4b;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;'>Sent Successfully</div></div>" +
+            "<table style='width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;'>" + rowsHtml + "</table>" +
+            "<p style='text-align:center;color:#888;font-size:12px;margin:16px 0 0;'>Keep this receipt for your record.</p>" +
+            "</div></body></html>";
+          var blob = new Blob([html], { type: "text/html" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "receipt-" + rec.txnId + ".html";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          showToast("Receipt downloaded");
+        }
+        function copyReceipt(rec) {
+          var text = receiptText(rec);
+          function done() { showToast("Receipt copied"); }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) { showToast("Copy not available here"); }
+            document.body.removeChild(ta);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, fallback);
+          } else { fallback(); }
+        }
+        function openReceiptSheet(rec, fresh) {
+          var waText = encodeURIComponent(receiptText(rec));
+          var waHref = "https://wa.me/92" + rec.phone.slice(1) + "?text=" + waText;
+          openSheet(
+            "<div class='success-wrap'>" +
+            "<span class='success-icon'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg></span>" +
+            "<h3>" + (fresh ? "Payment sent" : "Receipt") + "</h3>" +
+            "<p class='sheet-sub'>" + moneyRs(rec.amountNum) + " sent to " + escapeHtml(rec.name) + " · " + escapeHtml(rec.phone) + "</p></div>" +
+            "<div class='receipt-card'>" +
+            "<div class='receipt-head'><div class='receipt-brand'>Finance App · Payment Receipt</div>" +
+            "<div class='receipt-amt'>" + moneyRs(rec.amountNum) + "</div>" +
+            "<span class='receipt-status'>Sent Successfully</span></div>" +
+            "<div class='detail-row'><span class='k'>Transaction ID</span><span class='v'>" + escapeHtml(rec.txnId) + "</span></div>" +
+            "<div class='detail-row'><span class='k'>Date &amp; time</span><span class='v'>" + escapeHtml(rec.date) + "</span></div>" +
+            "<div class='detail-row'><span class='k'>From</span><span class='v'>" + escapeHtml(rec.sender) + " · Card ···· 3960</span></div>" +
+            "<div class='detail-row'><span class='k'>To</span><span class='v'>" + escapeHtml(rec.name) + "</span></div>" +
+            "<div class='detail-row'><span class='k'>Mobile number</span><span class='v'>" + escapeHtml(rec.phone) + "</span></div>" +
+            "<div class='detail-row'><span class='k'>Channel</span><span class='v'>" + escapeHtml(rec.channel) + "</span></div>" +
+            (rec.note ? "<div class='detail-row'><span class='k'>Note</span><span class='v'>" + escapeHtml(rec.note) + "</span></div>" : "") +
+            "<div class='detail-row'><span class='k'>Fee</span><span class='v'>Rs 0.00</span></div>" +
+            "<div class='detail-row'><span class='k'>Total deducted</span><span class='v'>" + moneyRs(rec.amountNum) + "</span></div>" +
+            "</div>" +
+            "<button class='sheet-btn receipt-dl' id='rcDownload'>Download receipt</button>" +
+            "<a class='sheet-btn whatsapp' id='rcWhats' href='" + waHref + "' target='_blank' rel='noopener'>Send receipt on WhatsApp</a>" +
+            "<button class='sheet-btn secondary' id='rcCopy'>Copy receipt</button>" +
+            "<button class='sheet-btn secondary' id='rcDone'>Done</button>"
+          );
+          $("#rcDownload").addEventListener("click", function () { downloadReceipt(rec); });
+          $("#rcCopy").addEventListener("click", function () { copyReceipt(rec); });
+          $("#rcDone").addEventListener("click", function () {
+            closeSheet();
+            if (fresh) showToast(moneyRs(rec.amountNum) + " sent to " + rec.phone);
+          });
+        }
+        function addMobileTransfer(rec) {
+          var data = {
+            name: rec.name, merchant: rec.channel + " · " + rec.phone,
+            amount: "-" + moneyRs(rec.amountNum), date: rec.date,
+            tag: rec.note || "Mobile transfer", status: "Sent Successfully",
+            category: "Transfer", phone: rec.phone, channel: rec.channel,
+            txnId: rec.txnId, amountNum: rec.amountNum, sender: rec.sender, note: rec.note || ""
+          };
+          var item = document.createElement("button");
+          item.className = "pay-item";
+          item.setAttribute("data-txn", JSON.stringify(data));
+          item.innerHTML =
+            "<span class='pay-row'>" +
+            "<span class='thumb'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='2' width='10' height='20' rx='2'/><path d='M12 18h.01'/></svg></span>" +
+            "<span class='pay-main'><span class='pay-name'></span><span class='pay-sub' style='display:block;'></span></span>" +
+            "<span class='pay-right'><span class='pay-amount'>-" + moneyRs(rec.amountNum) + "</span><span class='pay-date' style='display:block;'>Today</span></span>" +
+            "</span>" +
+            "<span class='pay-foot'><span class='tag'></span><span class='status-paid'>Sent Successfully</span></span>";
+          item.querySelector(".pay-name").textContent = rec.name;
+          item.querySelector(".pay-sub").textContent = rec.channel + " · " + rec.phone;
+          item.querySelector(".tag").textContent = rec.note || "Mobile transfer";
+          var firstPay = $("#screen-home .pay-item");
+          firstPay.parentNode.insertBefore(item, firstPay);
+          bindTxn(item);
+
+          var txn = document.createElement("button");
+          txn.className = "txn";
+          txn.setAttribute("data-txn", JSON.stringify(data));
+          var dateOnly = rec.date.split(" · ")[0];
+          var timeOnly = rec.date.split(" · ")[1] || "";
+          txn.innerHTML =
+            "<span class='txn-logo'></span>" +
+            "<span class='txn-main'><span class='txn-name'></span><span class='txn-date' style='display:block;'>" + dateOnly + "</span></span>" +
+            "<span class='txn-right'><span class='txn-amount'>-" + moneyRs(rec.amountNum) + "</span><span class='txn-time' style='display:block;'>" + timeOnly + "</span></span>";
+          txn.querySelector(".txn-logo").textContent = rec.name.charAt(0).toUpperCase();
+          txn.querySelector(".txn-name").textContent = rec.name;
+          var firstTxn = $("#screen-wallet .txn");
+          firstTxn.parentNode.insertBefore(txn, firstTxn);
+          bindTxn(txn);
+          applyTxnFilter();
+        }
+        function openSendToNumber() {
+          if (frozen) { showToast("Card is frozen — unfreeze it to send a payment"); return; }
+          var chips = sendContacts.map(function (n) {
+            return "<button class='chip' data-contact='" + n + "'>" + n + "</button>";
+          }).join("");
+          var channels = ["Raast", "JazzCash", "Easypaisa", "Bank Transfer"].map(function (c, i) {
+            return "<button class='chip" + (i === 0 ? " sel" : "") + "' data-channel='" + c + "'>" + c + "</button>";
+          }).join("");
+          openSheet(
+            "<h3>Send Rupees to a Number</h3>" +
+            "<p class='sheet-sub'>Send Rs to any mobile number in Pakistan — a receipt is created instantly.</p>" +
+            "<div class='field'><label>Receiver name</label>" +
+            "<div class='chip-row' id='numContactChips'>" + chips + "</div>" +
+            "<input type='text' id='sendNumName' placeholder='Receiver full name' autocomplete='off' /></div>" +
+            "<div class='field'><label for='sendNumPhone'>Mobile number</label>" +
+            "<input type='tel' id='sendNumPhone' placeholder='03XX XXXXXXX' autocomplete='tel' inputmode='tel' /></div>" +
+            "<div class='field'><label>Send via</label>" +
+            "<div class='chip-row' id='numChannelChips' style='margin-bottom:0;'>" + channels + "</div></div>" +
+            "<div class='field'><label for='sendNumAmount'>Amount (Rs)</label>" +
+            "<input type='number' id='sendNumAmount' placeholder='e.g. 5000' min='0' step='1' inputmode='numeric' /></div>" +
+            "<div class='field'><label for='sendNumNote'>Note (optional)</label>" +
+            "<input type='text' id='sendNumNote' placeholder='What is this for?' autocomplete='off' /></div>" +
+            "<p class='form-error' id='sendNumError'></p>" +
+            "<button class='sheet-btn' id='confirmSendNum'>Send rupees</button>" +
+            "<button class='sheet-btn secondary' id='cancelSendNum'>Cancel</button>"
+          );
+          var channel = "Raast";
+          $$("#numContactChips .chip").forEach(function (chip) {
+            chip.addEventListener("click", function () {
+              $$("#numContactChips .chip").forEach(function (c) { c.classList.remove("sel"); });
+              chip.classList.add("sel");
+              $("#sendNumName").value = chip.getAttribute("data-contact");
+            });
+          });
+          $$("#numChannelChips .chip").forEach(function (chip) {
+            chip.addEventListener("click", function () {
+              $$("#numChannelChips .chip").forEach(function (c) { c.classList.remove("sel"); });
+              chip.classList.add("sel");
+              channel = chip.getAttribute("data-channel");
+            });
+          });
+          $("#cancelSendNum").addEventListener("click", closeSheet);
+          $("#confirmSendNum").addEventListener("click", function () {
+            var name = $("#sendNumName").value.trim();
+            var phone = normalizePhone($("#sendNumPhone").value);
+            var amt = parseFloat($("#sendNumAmount").value);
+            var note = $("#sendNumNote").value.trim();
+            var err = $("#sendNumError");
+            if (!name) { err.textContent = "Enter the receiver's name."; return; }
+            if (!validPhone(phone)) { err.textContent = "Enter a valid Pakistani mobile number (03XX XXXXXXX — 11 digits)."; return; }
+            if (!amt || amt <= 0) { err.textContent = "Enter an amount greater than Rs 0."; return; }
+            if (amt > balance) { err.textContent = "Amount is more than your available balance."; return; }
+            balance -= amt;
+            spentToday += amt;
+            expenseMonth += amt;
+            setBalanceUI();
+            renderLimit();
+            setIOUI();
+            var now = new Date();
+            var dateStr = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) +
+              " · " + now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+            var rec = {
+              name: name, phone: phone, channel: channel, txnId: makeTxnId(),
+              amountNum: amt, date: dateStr, note: note,
+              sender: (currentUser && currentUser.name) || "Muhammad Aslam"
+            };
+            addMobileTransfer(rec);
+            openReceiptSheet(rec, true);
+          });
+        }
+        $("#sendNumberBtn").addEventListener("click", openSendToNumber);
+
+        /* ---------- Card details ---------- */
+        $("#detailsBtn").addEventListener("click", function () {
+          openSheet(
+            "<h3>Card Details</h3>" +
+            "<p class='sheet-sub'>Master Card · Debit</p>" +
+            "<div class='detail-row'><span class='k'>Card holder</span><span class='v'>Muhammad Aslam</span></div>" +
+            "<div class='detail-row'><span class='k'>Card number</span><span class='v'>3745 6987 4096 3960</span></div>" +
+            "<div class='detail-row'><span class='k'>Expiry</span><span class='v'>09 / 28</span></div>" +
+            "<div class='detail-row'><span class='k'>CVV</span><span class='v'>•••</span></div>" +
+            "<div class='detail-row'><span class='k'>Card limit</span><span class='v'>" + money(limit) + "</span></div>" +
+            "<div class='detail-row'><span class='k'>Status</span><span class='v'>" + (frozen ? "Frozen" : "Active") + "</span></div>" +
+            "<button class='sheet-btn' id='copyNumber'>Copy card number</button>" +
+            "<button class='sheet-btn secondary' id='closeSheetBtn'>Done</button>"
+          );
+          $("#closeSheetBtn").addEventListener("click", closeSheet);
+          $("#copyNumber").addEventListener("click", function () {
+            var num = "3745698740963960";
+            function done() { showToast("Card number copied"); }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(num).then(done, function () { fallback(); });
+            } else { fallback(); }
+            function fallback() {
+              var ta = document.createElement("textarea");
+              ta.value = num;
+              ta.style.position = "fixed"; ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand("copy"); done(); } catch (e) { showToast(num); }
+              document.body.removeChild(ta);
+            }
+          });
+        });
+
+        /* ---------- More menu ---------- */
+        $("#moreBtn").addEventListener("click", function () {
+          openSheet(
+            "<h3>Card options</h3>" +
+            "<p class='sheet-sub'>Quick actions for Master Card ···· 3960.</p>" +
+            "<button class='sheet-btn secondary' id='moreSend' style='margin-top:4px;'>Send payment</button>" +
+            "<button class='sheet-btn secondary' id='moreSendNumber'>Send rupees to a mobile number</button>" +
+            "<button class='sheet-btn secondary' id='moreAdd'>Add money</button>" +
+            "<button class='sheet-btn secondary' id='moreRequest'>Request money</button>" +
+            "<button class='sheet-btn secondary' id='moreBills'>Pay bills</button>" +
+            "<button class='sheet-btn secondary' id='moreQr'>QR pay</button>" +
+            "<button class='sheet-btn secondary' id='moreLimits'>Set card limits</button>" +
+            "<button class='sheet-btn secondary' id='moreStatement'>Download statement (CSV)</button>" +
+            "<button class='sheet-btn secondary' id='moreClose'>Close</button>"
+          );
+          $("#moreClose").addEventListener("click", closeSheet);
+          $("#moreSend").addEventListener("click", openSend);
+          $("#moreSendNumber").addEventListener("click", openSendToNumber);
+          $("#moreAdd").addEventListener("click", openAddMoney);
+          $("#moreRequest").addEventListener("click", openRequest);
+          $("#moreBills").addEventListener("click", openBills);
+          $("#moreQr").addEventListener("click", openQr);
+          $("#moreLimits").addEventListener("click", openLimits);
+          $("#moreStatement").addEventListener("click", function () {
+            var rows = [["Date", "Description", "Merchant", "Amount", "Status"]];
+            $$("[data-txn]").forEach(function (el) {
+              try {
+                var d = JSON.parse(el.getAttribute("data-txn"));
+                rows.push([d.date, d.name, d.merchant, d.amount, d.status]);
+              } catch (e) {}
+            });
+            var csv = rows.map(function (r) {
+              return r.map(function (c) { return '"' + String(c).replace(/&amp;/g, "&").replace(/"/g, '""') + '"'; }).join(",");
+            }).join("\n");
+            var blob = new Blob([csv], { type: "text/csv" });
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "statement.csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+            closeSheet();
+            showToast("Statement downloaded");
+          });
+        });
+
+        /* ---------- Transaction details ---------- */
+        function bindTxn(el) {
+          el.addEventListener("click", function () {
+            var d;
+            try { d = JSON.parse(el.getAttribute("data-txn")); } catch (e) { return; }
+            var isPs5 = el.id === "ps5Item";
+            openSheet(
+              "<h3>" + d.name + "</h3>" +
+              "<p class='sheet-sub'>" + d.merchant + "</p>" +
+              "<div class='detail-row'><span class='k'>Amount</span><span class='v'>" + d.amount + "</span></div>" +
+              "<div class='detail-row'><span class='k'>Date</span><span class='v'>" + d.date + "</span></div>" +
+              "<div class='detail-row'><span class='k'>Category</span><span class='v'>" + d.category + "</span></div>" +
+              "<div class='detail-row'><span class='k'>Note</span><span class='v'>" + d.tag + "</span></div>" +
+              "<div class='detail-row'><span class='k'>Status</span><span class='v' id='sheetStatus'>" + d.status + "</span></div>" +
+              (d.txnId
+                ? "<div class='detail-row'><span class='k'>Channel</span><span class='v'>" + escapeHtml(d.channel || "") + "</span></div>" +
+                  "<div class='detail-row'><span class='k'>Mobile number</span><span class='v'>" + escapeHtml(d.phone || "") + "</span></div>" +
+                  "<div class='detail-row'><span class='k'>Transaction ID</span><span class='v'>" + escapeHtml(d.txnId) + "</span></div>"
+                : "") +
+              (isPs5 && d.status === "Pay Now"
+                ? "<button class='sheet-btn' id='payNowBtn'>Pay " + d.amount.replace("-", "") + " now</button>"
+                : "") +
+              (d.txnId ? "<button class='sheet-btn receipt-dl' id='viewReceiptBtn'>View / download receipt</button>" : "") +
+              "<button class='sheet-btn secondary' id='txnClose'>Close</button>"
+            );
+            $("#txnClose").addEventListener("click", closeSheet);
+            var rcBtn = $("#viewReceiptBtn");
+            if (rcBtn) {
+              rcBtn.addEventListener("click", function () {
+                openReceiptSheet({
+                  name: d.name, phone: d.phone || "", channel: d.channel || "",
+                  txnId: d.txnId, amountNum: d.amountNum || 0, date: d.date,
+                  note: d.note || "", sender: d.sender || "Muhammad Aslam"
+                }, false);
+              });
+            }
+            var payBtn = $("#payNowBtn");
+            if (payBtn) {
+              payBtn.addEventListener("click", function () {
+                $("#ps5Status").textContent = "Paid Successfully";
+                $("#ps5Status").className = "status-paid";
+                el.setAttribute("data-txn", JSON.stringify({
+                  name: d.name, merchant: d.merchant, amount: d.amount, date: d.date,
+                  tag: d.tag, status: "Paid Successfully", category: d.category
+                }));
+                closeSheet();
+                showToast("PS5 payment completed");
+              });
+            }
+          });
+        }
+        $$("[data-txn]").forEach(bindTxn);
+
+        /* ---------- Notifications ---------- */
+        $("#bellBtn").addEventListener("click", function () {
+          $("#bellDot").style.display = "none";
+          openSheet(
+            "<h3>Notifications</h3>" +
+            "<p class='sheet-sub'>Latest activity on your account.</p>" +
+            "<div class='notif'><span class='thumb'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg></span><div><div class='notif-title'>Payment completed</div><div class='notif-body'>Your payment of $547,876.04 was completed successfully.</div></div></div>" +
+            "<div class='notif'><span class='thumb'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/><path d='M12 9v4M12 17h.01'/></svg></span><div><div class='notif-title'>PS5 EMI due soon</div><div class='notif-body'>$836.94 is due on 18 January. Pay early to avoid a late fee.</div></div></div>" +
+            "<div class='notif'><span class='thumb'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><line x1='4' y1='7' x2='20' y2='7'/><circle cx='9' cy='7' r='2.2'/><line x1='4' y1='17' x2='20' y2='17'/><circle cx='15' cy='17' r='2.2'/></svg></span><div><div class='notif-title'>Daily limit reminder</div><div class='notif-body'>You have used $659.49 of your daily card limit so far today.</div></div></div>" +
+            "<button class='sheet-btn secondary' id='notifClose'>Close</button>"
+          );
+          $("#notifClose").addEventListener("click", closeSheet);
+        });
+
+        /* ---------- Support ---------- */
+        function openSupport() {
+          openSheet(
+            "<h3>Help &amp; support</h3>" +
+            "<p class='sheet-sub'>Answers to common questions about your card and payments.</p>" +
+            "<details class='faq'><summary>How do I freeze my card?<span aria-hidden='true'>+</span></summary><p>On the Home screen, tap <b>Freeze Card</b>. A frozen card blocks all new payments instantly. Tap it again to unfreeze.</p></details>" +
+            "<details class='faq'><summary>How do card limits work?<span aria-hidden='true'>+</span></summary><p>Your daily limit caps how much the card can spend in one day. Change it any time from Wallet → Set card limits, or from Profile → Card limits.</p></details>" +
+            "<details class='faq'><summary>Where can I get my statement?<span aria-hidden='true'>+</span></summary><p>Tap <b>More</b> on the Home screen and choose “Download statement (CSV)” to save a file of your recent transactions.</p></details>" +
+            "<details class='faq'><summary>How do I add money or pay a bill?<span aria-hidden='true'>+</span></summary><p>Use <b>Add Money</b> on the Home screen to top up from a bank transfer, debit card or cash deposit. Use <b>Pay Bills</b> for electricity, gas, water, internet, mobile and TV bills — you only need your consumer number and the amount.</p></details>" +
+            "<details class='faq'><summary>How do savings goals and budgets work?<span aria-hidden='true'>+</span></summary><p>Create goals in Wallet → Savings Goals and move money into them from your balance. Monthly category budgets live in Stats, where you can also redeem cashback points (100 points = $1).</p></details>" +
+            "<details class='faq'><summary>How do I send rupees to a mobile number?<span aria-hidden='true'>+</span></summary><p>Tap <b>Send Rupees to a Mobile Number</b> on the Home screen, enter the receiver's name and mobile number (03XX…), pick Raast, JazzCash, Easypaisa or Bank Transfer, and enter the amount in Rs. After sending, you get a receipt with a transaction ID — download it, copy it, or send it to the same number on WhatsApp. Old receipts reopen any time from the transaction detail.</p></details>" +
+            "<details class='faq'><summary>How do accounts and login work?<span aria-hidden='true'>+</span></summary><p>Create an account from the login screen with your name, email and a password, or use the demo account shown there. Accounts stay signed in only for this session, and you can change your password any time from Profile → Security &amp; password.</p></details>" +
+            "<button class='sheet-btn secondary' id='supportClose'>Close</button>"
+          );
+          $("#supportClose").addEventListener("click", closeSheet);
+        }
+        $("#supportBtn").addEventListener("click", openSupport);
+        $("#profileSupportBtn").addEventListener("click", openSupport);
+
+        /* ---------- Shared money helpers ---------- */
+        var incomeMonth = 6250, expenseMonth = 1842.30, points = 2450;
+        function setBalanceUI() {
+          var balEl = $(".balance-value");
+          balEl.setAttribute("data-amount", money(balance));
+          balEl.textContent = hidden ? "$ ••••••" : money(balance);
+        }
+        function setIOUI() {
+          var iv = $("#incomeVal"), ev = $("#expenseVal");
+          iv.setAttribute("data-amount", money(incomeMonth));
+          iv.textContent = hidden ? "$ ••••••" : money(incomeMonth);
+          ev.setAttribute("data-amount", money(expenseMonth));
+          ev.textContent = hidden ? "$ ••••••" : money(expenseMonth);
+        }
+        function addRecord(name, merchant, signedAmt, note, category, status) {
+          var now = new Date();
+          var dateStr = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+          var timeStr = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+          var amtStr = (signedAmt < 0 ? "-" : "+") + money(Math.abs(signedAmt));
+          var data = {
+            name: name, merchant: merchant, amount: amtStr,
+            date: dateStr + " · " + timeStr, tag: note || category,
+            status: status, category: category
+          };
+          var item = document.createElement("button");
+          item.className = "pay-item";
+          item.setAttribute("data-txn", JSON.stringify(data));
+          item.innerHTML =
+            "<span class='pay-row'>" +
+            "<span class='thumb'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='M8 16 16 8'/><path d='M9 8h7v7'/></svg></span>" +
+            "<span class='pay-main'><span class='pay-name'></span><span class='pay-sub' style='display:block;'></span></span>" +
+            "<span class='pay-right'><span class='pay-amount'>" + amtStr + "</span><span class='pay-date' style='display:block;'>Today</span></span>" +
+            "</span>" +
+            "<span class='pay-foot'><span class='tag'></span><span class='status-paid'>" + status + "</span></span>";
+          item.querySelector(".pay-name").textContent = name;
+          item.querySelector(".pay-sub").textContent = merchant;
+          item.querySelector(".tag").textContent = note || category;
+          var firstPay = $("#screen-home .pay-item");
+          firstPay.parentNode.insertBefore(item, firstPay);
+          bindTxn(item);
+
+          var txn = document.createElement("button");
+          txn.className = "txn";
+          txn.setAttribute("data-txn", JSON.stringify(data));
+          txn.innerHTML =
+            "<span class='txn-logo'></span>" +
+            "<span class='txn-main'><span class='txn-name'></span><span class='txn-date' style='display:block;'>" + dateStr + "</span></span>" +
+            "<span class='txn-right'><span class='txn-amount'>" + amtStr + "</span><span class='txn-time' style='display:block;'>" + timeStr + "</span></span>";
+          txn.querySelector(".txn-logo").textContent = name.charAt(0).toUpperCase();
+          txn.querySelector(".txn-name").textContent = name;
+          var firstTxn = $("#screen-wallet .txn");
+          firstTxn.parentNode.insertBefore(txn, firstTxn);
+          bindTxn(txn);
+          applyTxnFilter();
+        }
+        function successSheet(title, sub, rows) {
+          var rowsHtml = rows.map(function (r) {
+            return "<div class='detail-row'><span class='k'>" + r[0] + "</span><span class='v'>" + r[1] + "</span></div>";
+          }).join("");
+          openSheet(
+            "<div class='success-wrap'>" +
+            "<span class='success-icon'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg></span>" +
+            "<h3>" + title + "</h3>" +
+            "<p class='sheet-sub'>" + sub + "</p></div>" + rowsHtml +
+            "<button class='sheet-btn' id='okDone'>Done</button>"
+          );
+          $("#okDone").addEventListener("click", closeSheet);
+        }
+        function spendCheck(amt, errEl) {
+          if (frozen) { errEl.textContent = "Your card is frozen — unfreeze it first."; return false; }
+          if (!amt || amt <= 0) { errEl.textContent = "Enter an amount greater than $0."; return false; }
+          if (amt > balance) { errEl.textContent = "Amount is more than your balance of " + money(balance) + "."; return false; }
+          return true;
+        }
+        function applySpend(amt) {
+          balance -= amt; spentToday += amt; expenseMonth += amt;
+          setBalanceUI(); renderLimit(); setIOUI();
+        }
+
+        /* ---------- Add money ---------- */
+        function openAddMoney() {
+          openSheet(
+            "<h3>Add Money</h3>" +
+            "<p class='sheet-sub'>Top up your account · Balance " + money(balance) + "</p>" +
+            "<div class='field'><label>From</label>" +
+            "<div class='chip-row' id='srcChips' style='margin-bottom:0;'>" +
+            "<button class='chip sel' data-src='Bank transfer'>Bank transfer</button>" +
+            "<button class='chip' data-src='Debit card'>Debit card</button>" +
+            "<button class='chip' data-src='Cash deposit'>Cash deposit</button>" +
+            "</div></div>" +
+            "<div class='field'><label for='addAmount'>Amount</label>" +
+            "<input type='number' id='addAmount' placeholder='0.00' min='0' step='0.01' inputmode='decimal' /></div>" +
+            "<p class='form-error' id='addError'></p>" +
+            "<button class='sheet-btn' id='confirmAdd'>Add money</button>" +
+            "<button class='sheet-btn secondary' id='cancelAdd'>Cancel</button>"
+          );
+          var src = "Bank transfer";
+          $$("#srcChips .chip").forEach(function (c) {
+            c.addEventListener("click", function () {
+              $$("#srcChips .chip").forEach(function (x) { x.classList.remove("sel"); });
+              c.classList.add("sel"); src = c.getAttribute("data-src");
+            });
+          });
+          $("#cancelAdd").addEventListener("click", closeSheet);
+          $("#confirmAdd").addEventListener("click", function () {
+            var amt = parseFloat($("#addAmount").value);
+            var err = $("#addError");
+            if (!amt || amt <= 0) { err.textContent = "Enter an amount greater than $0."; return; }
+            balance += amt; incomeMonth += amt;
+            setBalanceUI(); setIOUI();
+            addRecord("Top-up · " + src, src, amt, "Money added", "Top-up", "Completed");
+            successSheet("Money added", money(amt) + " added to your account", [
+              ["Amount", "+" + money(amt)], ["From", src], ["New balance", money(balance)]
+            ]);
+          });
+        }
+        $("#addMoneyBtn").addEventListener("click", openAddMoney);
+
+        /* ---------- Request money ---------- */
+        function openRequest() {
+          var chips = sendContacts.map(function (n) {
+            return "<button class='chip' data-contact='" + n + "'>" + n + "</button>";
+          }).join("");
+          openSheet(
+            "<h3>Request Money</h3>" +
+            "<p class='sheet-sub'>Ask a contact to pay you — they get the request right away.</p>" +
+            "<div class='field'><label>Request from</label>" +
+            "<div class='chip-row'>" + chips + "</div>" +
+            "<input type='text' id='reqName' placeholder='Contact name' autocomplete='off' /></div>" +
+            "<div class='field'><label for='reqAmount'>Amount</label>" +
+            "<input type='number' id='reqAmount' placeholder='0.00' min='0' step='0.01' inputmode='decimal' /></div>" +
+            "<div class='field'><label for='reqNote'>Note (optional)</label>" +
+            "<input type='text' id='reqNote' placeholder='What is this for?' autocomplete='off' /></div>" +
+            "<p class='form-error' id='reqError'></p>" +
+            "<button class='sheet-btn' id='confirmReq'>Send request</button>" +
+            "<button class='sheet-btn secondary' id='cancelReq'>Cancel</button>"
+          );
+          $$(".chip", sheetContent).forEach(function (chip) {
+            chip.addEventListener("click", function () {
+              $$(".chip", sheetContent).forEach(function (c) { c.classList.remove("sel"); });
+              chip.classList.add("sel");
+              $("#reqName").value = chip.getAttribute("data-contact");
+            });
+          });
+          $("#cancelReq").addEventListener("click", closeSheet);
+          $("#confirmReq").addEventListener("click", function () {
+            var name = $("#reqName").value.trim();
+            var amt = parseFloat($("#reqAmount").value);
+            var note = $("#reqNote").value.trim();
+            var err = $("#reqError");
+            if (!name) { err.textContent = "Enter who you are requesting from."; return; }
+            if (!amt || amt <= 0) { err.textContent = "Enter an amount greater than $0."; return; }
+            successSheet("Request sent", money(amt) + " requested from " + escapeHtml(name), [
+              ["From", escapeHtml(name)], ["Amount", money(amt)], ["Note", escapeHtml(note) || "—"], ["Status", "Pending"]
+            ]);
+            showToast("Request sent to " + name);
+          });
+        }
+        $("#requestBtn").addEventListener("click", openRequest);
+
+        /* ---------- Pay bills ---------- */
+        var billers = [
+          { name: "Electricity", icon: "<path d='M13 2 3 14h7l-1 8 10-12h-7z'/>" },
+          { name: "Gas", icon: "<path d='M12 2c1 4-4 6-4 10a4 4 0 0 0 8 0c0-2-1-3-1-3s3 1 3 5a6 6 0 0 1-12 0c0-5 5-8 6-12z'/>" },
+          { name: "Water", icon: "<path d='M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'/>" },
+          { name: "Internet", icon: "<path d='M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0'/><circle cx='12' cy='19' r='0.8' fill='currentColor'/>" },
+          { name: "Mobile", icon: "<rect x='7' y='2' width='10' height='20' rx='2'/><path d='M12 18h.01'/>" },
+          { name: "TV / Cable", icon: "<rect x='2' y='7' width='20' height='14' rx='2'/><path d='m17 2-5 5-5-5'/>" }
+        ];
+        function openBills() {
+          var grid = billers.map(function (b, i) {
+            return "<button class='biller" + (i === 0 ? " sel" : "") + "' data-biller='" + b.name + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>" + b.icon + "</svg>" + b.name + "</button>";
+          }).join("");
+          openSheet(
+            "<h3>Pay Bills</h3>" +
+            "<p class='sheet-sub'>Choose a biller and pay from your balance.</p>" +
+            "<div class='biller-grid'>" + grid + "</div>" +
+            "<div class='field'><label for='billRef'>Consumer / account number</label>" +
+            "<input type='text' id='billRef' placeholder='e.g. 0412 345678' autocomplete='off' /></div>" +
+            "<div class='field'><label for='billAmount'>Bill amount</label>" +
+            "<input type='number' id='billAmount' placeholder='0.00' min='0' step='0.01' inputmode='decimal' /></div>" +
+            "<p class='form-error' id='billError'></p>" +
+            "<button class='sheet-btn' id='confirmBill'>Pay bill</button>" +
+            "<button class='sheet-btn secondary' id='cancelBill'>Cancel</button>"
+          );
+          var biller = billers[0].name;
+          $$(".biller", sheetContent).forEach(function (b) {
+            b.addEventListener("click", function () {
+              $$(".biller", sheetContent).forEach(function (x) { x.classList.remove("sel"); });
+              b.classList.add("sel"); biller = b.getAttribute("data-biller");
+            });
+          });
+          $("#cancelBill").addEventListener("click", closeSheet);
+          $("#confirmBill").addEventListener("click", function () {
+            var ref = $("#billRef").value.trim();
+            var amt = parseFloat($("#billAmount").value);
+            var err = $("#billError");
+            if (!ref) { err.textContent = "Enter your consumer / account number."; return; }
+            if (!spendCheck(amt, err)) return;
+            applySpend(amt);
+            addRecord(biller + " bill", biller, -amt, "Ref " + ref, "Bills", "Paid Successfully");
+            successSheet("Bill paid", money(amt) + " paid for your " + biller + " bill", [
+              ["Biller", biller], ["Reference", escapeHtml(ref)], ["Amount", "-" + money(amt)], ["Status", "Paid Successfully"]
+            ]);
+          });
+        }
+        $("#billsBtn").addEventListener("click", openBills);
+
+        /* ---------- QR pay ---------- */
+        function openQr() {
+          openSheet(
+            "<h3>QR Pay</h3>" +
+            "<p class='sheet-sub'>Point your camera at a QR code, or type the merchant code below.</p>" +
+            "<div class='qr-box'><svg viewBox='0 0 100 100' width='136' height='136' aria-hidden='true'><rect x='4' y='4' width='26' height='26' fill='none' stroke='#14161a' stroke-width='5'/><rect x='13' y='13' width='8' height='8' fill='#14161a'/><rect x='70' y='4' width='26' height='26' fill='none' stroke='#14161a' stroke-width='5'/><rect x='79' y='13' width='8' height='8' fill='#14161a'/><rect x='4' y='70' width='26' height='26' fill='none' stroke='#14161a' stroke-width='5'/><rect x='13' y='79' width='8' height='8' fill='#14161a'/><rect x='44' y='8' width='8' height='8' fill='#14161a'/><rect x='58' y='20' width='8' height='8' fill='#14161a'/><rect x='42' y='42' width='14' height='14' fill='#14161a'/><rect x='70' y='44' width='8' height='8' fill='#14161a'/><rect x='86' y='56' width='8' height='8' fill='#14161a'/><rect x='44' y='70' width='8' height='8' fill='#14161a'/><rect x='62' y='80' width='8' height='8' fill='#14161a'/><rect x='80' y='72' width='14' height='14' fill='#14161a'/><rect x='8' y='46' width='8' height='8' fill='#14161a'/><rect x='24' y='56' width='8' height='8' fill='#14161a'/></svg></div>" +
+            "<div class='field'><label for='qrMerchant'>Merchant name / code</label>" +
+            "<input type='text' id='qrMerchant' placeholder='e.g. City Mart · QR-8841' autocomplete='off' /></div>" +
+            "<div class='field'><label for='qrAmount'>Amount</label>" +
+            "<input type='number' id='qrAmount' placeholder='0.00' min='0' step='0.01' inputmode='decimal' /></div>" +
+            "<p class='form-error' id='qrError'></p>" +
+            "<button class='sheet-btn' id='confirmQr'>Pay now</button>" +
+            "<button class='sheet-btn secondary' id='cancelQr'>Cancel</button>"
+          );
+          $("#cancelQr").addEventListener("click", closeSheet);
+          $("#confirmQr").addEventListener("click", function () {
+            var merchant = $("#qrMerchant").value.trim();
+            var amt = parseFloat($("#qrAmount").value);
+            var err = $("#qrError");
+            if (!merchant) { err.textContent = "Enter the merchant name or code."; return; }
+            if (!spendCheck(amt, err)) return;
+            applySpend(amt);
+            addRecord(merchant, "QR payment", -amt, "Paid by QR", "Shopping", "Paid Successfully");
+            successSheet("Payment done", money(amt) + " paid to " + escapeHtml(merchant), [
+              ["Merchant", escapeHtml(merchant)], ["Amount", "-" + money(amt)], ["Method", "QR Pay"], ["Status", "Paid Successfully"]
+            ]);
+          });
+        }
+        $("#qrBtn").addEventListener("click", openQr);
+
+        /* ---------- Savings goals ---------- */
+        var goals = [
+          { name: "New Laptop", target: 1200, saved: 450 },
+          { name: "Emergency Fund", target: 5000, saved: 2100 },
+          { name: "Umrah Trip", target: 2500, saved: 625 }
+        ];
+        function renderGoals() {
+          $("#goalsList").innerHTML = goals.map(function (g, i) {
+            var pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+            return "<div class='goal'><div class='goal-top'><span>" + escapeHtml(g.name) + "</span><span class='g-amt'>" + money(g.saved) + " / " + money(g.target) + "</span></div>" +
+              "<div class='goal-bar'><div class='goal-fill' style='width:" + pct + "%'></div></div>" +
+              "<div class='goal-meta'><span>" + pct + "% saved</span><button class='goal-add' data-goal='" + i + "'>+ Add money</button></div></div>";
+          }).join("");
+          $$("#goalsList [data-goal]").forEach(function (b) {
+            b.addEventListener("click", function () { openGoalAdd(parseInt(b.getAttribute("data-goal"), 10)); });
+          });
+        }
+        function openGoalAdd(i) {
+          var g = goals[i];
+          openSheet(
+            "<h3>Add to " + escapeHtml(g.name) + "</h3>" +
+            "<p class='sheet-sub'>" + money(g.saved) + " of " + money(g.target) + " saved · Balance " + money(balance) + "</p>" +
+            "<div class='field'><label for='goalAmount'>Amount</label>" +
+            "<input type='number' id='goalAmount' placeholder='0.00' min='0' step='0.01' inputmode='decimal' /></div>" +
+            "<p class='form-error' id='goalError'></p>" +
+            "<button class='sheet-btn' id='confirmGoal'>Add to goal</button>" +
+            "<button class='sheet-btn secondary' id='cancelGoal'>Cancel</button>"
+          );
+          $("#cancelGoal").addEventListener("click", closeSheet);
+          $("#confirmGoal").addEventListener("click", function () {
+            var amt = parseFloat($("#goalAmount").value);
+            var err = $("#goalError");
+            if (!amt || amt <= 0) { err.textContent = "Enter an amount greater than $0."; return; }
+            if (amt > balance) { err.textContent = "Amount is more than your balance of " + money(balance) + "."; return; }
+            balance -= amt; g.saved += amt;
+            setBalanceUI(); renderGoals();
+            addRecord("Goal · " + g.name, "Savings goal", -amt, "Moved to savings", "Transfer", "Completed");
+            successSheet("Added to goal", money(amt) + " moved to " + escapeHtml(g.name), [
+              ["Goal", escapeHtml(g.name)], ["Now saved", money(g.saved)], ["Target", money(g.target)]
+            ]);
+          });
+        }
+        $("#newGoalBtn").addEventListener("click", function () {
+          openSheet(
+            "<h3>New savings goal</h3>" +
+            "<p class='sheet-sub'>Name your goal and set a target amount.</p>" +
+            "<div class='field'><label for='ngName'>Goal name</label>" +
+            "<input type='text' id='ngName' placeholder='e.g. New phone' autocomplete='off' /></div>" +
+            "<div class='field'><label for='ngTarget'>Target amount</label>" +
+            "<input type='number' id='ngTarget' placeholder='0.00' min='0' step='0.01' inputmode='decimal' /></div>" +
+            "<p class='form-error' id='ngError'></p>" +
+            "<button class='sheet-btn' id='confirmNg'>Create goal</button>" +
+            "<button class='sheet-btn secondary' id='cancelNg'>Cancel</button>"
+          );
+          $("#cancelNg").addEventListener("click", closeSheet);
+          $("#confirmNg").addEventListener("click", function () {
+            var name = $("#ngName").value.trim();
+            var target = parseFloat($("#ngTarget").value);
+            var err = $("#ngError");
+            if (!name) { err.textContent = "Give your goal a name."; return; }
+            if (!target || target <= 0) { err.textContent = "Enter a target greater than $0."; return; }
+            goals.push({ name: name, target: target, saved: 0 });
+            renderGoals();
+            closeSheet();
+            showToast("Goal created: " + name);
+          });
+        });
+        renderGoals();
+
+        /* ---------- Budgets ---------- */
+        var budgets = [
+          { name: "Shopping", limitAmt: 500, spent: 320 },
+          { name: "Food & Dining", limitAmt: 300, spent: 212 },
+          { name: "Bills & Utilities", limitAmt: 400, spent: 356 },
+          { name: "Travel", limitAmt: 250, spent: 90 }
+        ];
+        function renderBudgets() {
+          $("#budgetList").innerHTML = budgets.map(function (b) {
+            var pct = Math.min(100, Math.round((b.spent / b.limitAmt) * 100));
+            var color = pct >= 90 ? "#e5484d" : (pct >= 70 ? "#e86a17" : "#2f7fe0");
+            return "<div class='budget-row'><div class='budget-top'><span>" + escapeHtml(b.name) + "</span><span class='b-amt'>" + money(b.spent) + " of " + money(b.limitAmt) + "</span></div>" +
+              "<div class='goal-bar'><div class='goal-fill' style='width:" + pct + "%;background:" + color + "'></div></div></div>";
+          }).join("");
+        }
+        renderBudgets();
+        $("#editBudgetBtn").addEventListener("click", function () {
+          var fields = budgets.map(function (b, i) {
+            return "<div class='field'><label for='bud" + i + "'>" + escapeHtml(b.name) + " · monthly limit</label>" +
+              "<input type='number' id='bud" + i + "' value='" + b.limitAmt + "' min='0' step='1' inputmode='decimal' /></div>";
+          }).join("");
+          openSheet(
+            "<h3>Edit budgets</h3><p class='sheet-sub'>Monthly spending limits per category.</p>" + fields +
+            "<button class='sheet-btn' id='saveBudgets'>Save budgets</button>" +
+            "<button class='sheet-btn secondary' id='cancelBudgets'>Cancel</button>"
+          );
+          $("#cancelBudgets").addEventListener("click", closeSheet);
+          $("#saveBudgets").addEventListener("click", function () {
+            budgets.forEach(function (b, i) {
+              var v = parseFloat($("#bud" + i).value);
+              if (v && v > 0) b.limitAmt = v;
+            });
+            renderBudgets();
+            closeSheet();
+            showToast("Budgets updated");
+          });
+        });
+
+        /* ---------- Rewards ---------- */
+        $("#redeemBtn").addEventListener("click", function () {
+          openSheet(
+            "<h3>Redeem points</h3>" +
+            "<p class='sheet-sub'>You have <b>" + points.toLocaleString("en-US") + " pts</b>. Every 100 points = $1 cashback into your balance.</p>" +
+            "<div class='field'><label for='redeemPts'>Points to redeem</label>" +
+            "<input type='number' id='redeemPts' value='1000' min='100' step='100' inputmode='numeric' /></div>" +
+            "<p class='form-error' id='redeemError'></p>" +
+            "<button class='sheet-btn' id='confirmRedeem'>Redeem</button>" +
+            "<button class='sheet-btn secondary' id='cancelRedeem'>Cancel</button>"
+          );
+          $("#cancelRedeem").addEventListener("click", closeSheet);
+          $("#confirmRedeem").addEventListener("click", function () {
+            var pts = parseInt($("#redeemPts").value, 10);
+            var err = $("#redeemError");
+            if (!pts || pts < 100 || pts % 100 !== 0) { err.textContent = "Redeem in multiples of 100 points (minimum 100)."; return; }
+            if (pts > points) { err.textContent = "You only have " + points.toLocaleString("en-US") + " points."; return; }
+            var cash = pts / 100;
+            points -= pts; balance += cash;
+            $("#pointsVal").textContent = points.toLocaleString("en-US") + " pts";
+            setBalanceUI();
+            addRecord("Cashback redeem", "Rewards", cash, pts.toLocaleString("en-US") + " pts redeemed", "Top-up", "Completed");
+            successSheet("Points redeemed", money(cash) + " cashback added to your balance", [
+              ["Points used", pts.toLocaleString("en-US")], ["Cashback", "+" + money(cash)], ["Points left", points.toLocaleString("en-US")]
+            ]);
+          });
+        });
+
+        /* ---------- Transaction search & filter ---------- */
+        var activeFilter = "all";
+        function applyTxnFilter() {
+          var q = ($("#txnSearch").value || "").toLowerCase();
+          var visible = 0;
+          $$("#screen-wallet .txn").forEach(function (el) {
+            var d = {};
+            try { d = JSON.parse(el.getAttribute("data-txn")); } catch (e) {}
+            var matchCat = activeFilter === "all" || d.category === activeFilter;
+            var matchQ = !q || (String(d.name) + " " + String(d.merchant)).toLowerCase().indexOf(q) !== -1;
+            var show = matchCat && matchQ;
+            el.style.display = show ? "" : "none";
+            if (show) visible++;
+          });
+          $("#txnNoResults").style.display = visible ? "none" : "block";
+        }
+        $("#txnSearch").addEventListener("input", applyTxnFilter);
+        $$("#txnFilters .chip").forEach(function (c) {
+          c.addEventListener("click", function () {
+            $$("#txnFilters .chip").forEach(function (x) { x.classList.remove("sel"); });
+            c.classList.add("sel");
+            activeFilter = c.getAttribute("data-filter");
+            applyTxnFilter();
+          });
+        });
+
+        /* ---------- Beneficiaries ---------- */
+        $("#benefBtn").addEventListener("click", function () {
+          var list = sendContacts.map(function (n) {
+            return "<div class='detail-row'><span class='k'>" + escapeHtml(n) + "</span><span class='v'>Saved contact</span></div>";
+          }).join("");
+          openSheet(
+            "<h3>Beneficiaries</h3>" +
+            "<p class='sheet-sub'>Saved contacts appear in Send Payment and Request Money.</p>" + list +
+            "<div class='field' style='margin-top:14px;'><label for='benName'>Add new beneficiary</label>" +
+            "<input type='text' id='benName' placeholder='Full name' autocomplete='off' /></div>" +
+            "<div class='field'><label for='benAcct'>Account number</label>" +
+            "<input type='text' id='benAcct' placeholder='Account / IBAN' autocomplete='off' /></div>" +
+            "<p class='form-error' id='benError'></p>" +
+            "<button class='sheet-btn' id='addBen'>Add beneficiary</button>" +
+            "<button class='sheet-btn secondary' id='benClose'>Close</button>"
+          );
+          $("#benClose").addEventListener("click", closeSheet);
+          $("#addBen").addEventListener("click", function () {
+            var name = $("#benName").value.trim();
+            var err = $("#benError");
+            if (!name) { err.textContent = "Enter the beneficiary's name."; return; }
+            if (sendContacts.indexOf(name) !== -1) { err.textContent = name + " is already saved."; return; }
+            sendContacts.push(name);
+            closeSheet();
+            showToast(name + " added to beneficiaries");
+          });
+        });
+
+        /* ---------- Security / change password ---------- */
+        $("#securityBtn").addEventListener("click", function () {
+          openSheet(
+            "<h3>Security &amp; password</h3>" +
+            "<p class='sheet-sub'>Change the password of the signed-in account (" + escapeHtml(currentUser ? currentUser.email : "") + ").</p>" +
+            "<div class='field'><label for='secCurrent'>Current password</label>" +
+            "<input type='password' id='secCurrent' placeholder='Current password' autocomplete='current-password' /></div>" +
+            "<div class='field'><label for='secNew'>New password</label>" +
+            "<input type='password' id='secNew' placeholder='At least 6 characters' autocomplete='new-password' /></div>" +
+            "<div class='field'><label for='secNew2'>Confirm new password</label>" +
+            "<input type='password' id='secNew2' placeholder='Repeat the new password' autocomplete='new-password' /></div>" +
+            "<p class='form-error' id='secError'></p>" +
+            "<button class='sheet-btn' id='confirmSec'>Change password</button>" +
+            "<button class='sheet-btn secondary' id='cancelSec'>Cancel</button>"
+          );
+          $("#cancelSec").addEventListener("click", closeSheet);
+          $("#confirmSec").addEventListener("click", function () {
+            var err = $("#secError");
+            if (!currentUser) { err.textContent = "You are not signed in."; return; }
+            if ($("#secCurrent").value !== currentUser.pass) { err.textContent = "Current password is incorrect."; return; }
+            var np = $("#secNew").value;
+            if (np.length < 6) { err.textContent = "New password must be at least 6 characters."; return; }
+            if (np !== $("#secNew2").value) { err.textContent = "New passwords do not match."; return; }
+            currentUser.pass = np;
+            closeSheet();
+            showToast("Password changed");
+          });
+        });
+
+        /* ---------- Statement (Profile) ---------- */
+        function downloadStatement() {
+          var rows = [["Date", "Description", "Merchant", "Amount", "Status"]];
+          $$("[data-txn]").forEach(function (el) {
+            try {
+              var d = JSON.parse(el.getAttribute("data-txn"));
+              rows.push([d.date, d.name, d.merchant, d.amount, d.status]);
+            } catch (e) {}
+          });
+          var csv = rows.map(function (r) {
+            return r.map(function (c) { return '"' + String(c).replace(/&amp;/g, "&").replace(/"/g, '""') + '"'; }).join(",");
+          }).join("\n");
+          var blob = new Blob([csv], { type: "text/csv" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "statement.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          showToast("Statement downloaded");
+        }
+        $("#profileStatementBtn").addEventListener("click", downloadStatement);
+
+        /* ---------- Auth: login / create account / logout ---------- */
+        var users = [
+          { name: "Muhammad Aslam", email: "demo@finance.app", pass: "demo1234", phone: "", type: "Savings", number: "3745 6987 4096 3960" }
+        ];
+        var currentUser = null;
+        var signupType = "Savings";
+
+        function initials(name) {
+          return name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("") || "U";
+        }
+        function showAuthView(which) {
+          $("#loginView").hidden = which !== "login";
+          $("#signupView").hidden = which !== "signup";
+          $("#forgotView").hidden = which !== "forgot";
+          window.scrollTo({ top: 0 });
+        }
+        function enterApp(user) {
+          currentUser = user;
+          $("#authWrap").hidden = true;
+          $("#mainApp").hidden = false;
+          $("#mainNav").hidden = false;
+          var ini = initials(user.name);
+          $("#avatarBtn").textContent = ini;
+          $("#profileAvatar").textContent = ini;
+          $("#profileName").textContent = user.name;
+          $("#profileSub").textContent = user.email + " · Master Card ···· 3960";
+          $("#acctName").textContent = user.name;
+          $("#acctEmail").textContent = user.email;
+          $("#acctPhone").textContent = user.phone || "—";
+          $("#acctType").textContent = user.type;
+          $("#acctNumber").textContent = user.number;
+          $("#acctIban").textContent = "PK36 FINB " + user.number;
+          go("home");
+          window.scrollTo({ top: 0 });
+          showToast("Welcome, " + user.name.split(" ")[0]);
+        }
+        function findUser(email) {
+          email = email.toLowerCase();
+          for (var i = 0; i < users.length; i++) {
+            if (users[i].email.toLowerCase() === email) return users[i];
+          }
+          return null;
+        }
+        $("#fillDemo").addEventListener("click", function () {
+          $("#loginEmail").value = "demo@finance.app";
+          $("#loginPass").value = "demo1234";
+          $("#loginError").textContent = "";
+        });
+        $("#loginBtn").addEventListener("click", function () {
+          var email = $("#loginEmail").value.trim();
+          var pass = $("#loginPass").value;
+          var err = $("#loginError");
+          if (!email || !pass) { err.textContent = "Enter your email and password."; return; }
+          var user = findUser(email);
+          if (!user) { err.textContent = "No account found for this email. Create an account first."; return; }
+          if (user.pass !== pass) { err.textContent = "Incorrect password. Try again or reset it."; return; }
+          err.textContent = "";
+          enterApp(user);
+        });
+        $("#showSignup").addEventListener("click", function () { showAuthView("signup"); });
+        $("#showLogin").addEventListener("click", function () { showAuthView("login"); });
+        $("#forgotLink").addEventListener("click", function () { showAuthView("forgot"); });
+        $("#forgotBack").addEventListener("click", function () { showAuthView("login"); });
+        $$("[data-acct-type]").forEach(function (c) {
+          c.addEventListener("click", function () {
+            $$("[data-acct-type]").forEach(function (x) { x.classList.remove("sel"); });
+            c.classList.add("sel");
+            signupType = c.getAttribute("data-acct-type");
+          });
+        });
+        $$("[data-pass-eye]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var input = document.getElementById(b.getAttribute("data-pass-eye"));
+            input.type = input.type === "password" ? "text" : "password";
+          });
+        });
+        $("#signupBtn").addEventListener("click", function () {
+          var name = $("#suName").value.trim();
+          var email = $("#suEmail").value.trim();
+          var phone = $("#suPhone").value.trim();
+          var pass = $("#suPass").value;
+          var pass2 = $("#suPass2").value;
+          var err = $("#signupError");
+          if (name.length < 3) { err.textContent = "Enter your full name."; return; }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter a valid email address."; return; }
+          if (findUser(email)) { err.textContent = "An account with this email already exists — log in instead."; return; }
+          if (pass.length < 6) { err.textContent = "Password must be at least 6 characters."; return; }
+          if (pass !== pass2) { err.textContent = "Passwords do not match."; return; }
+          var num = "";
+          for (var i = 0; i < 16; i++) {
+            num += Math.floor(Math.random() * 10);
+            if (i % 4 === 3 && i < 15) num += " ";
+          }
+          var user = { name: name, email: email, pass: pass, phone: phone, type: signupType, number: num };
+          users.push(user);
+          err.textContent = "";
+          enterApp(user);
+          showToast("Account created — welcome, " + name.split(" ")[0]);
+        });
+        $("#resetBtn").addEventListener("click", function () {
+          var email = $("#fpEmail").value.trim();
+          var np = $("#fpPass").value;
+          var err = $("#forgotError");
+          var user = email ? findUser(email) : null;
+          if (!user) { err.textContent = "No account in this app uses that email."; return; }
+          if (np.length < 6) { err.textContent = "New password must be at least 6 characters."; return; }
+          if (np !== $("#fpPass2").value) { err.textContent = "New passwords do not match."; return; }
+          user.pass = np;
+          err.textContent = "";
+          showAuthView("login");
+          $("#loginEmail").value = email;
+          $("#loginPass").value = "";
+          showToast("Password reset — log in with your new password");
+        });
+        $("#logoutBtn").addEventListener("click", function () {
+          currentUser = null;
+          closeSheet();
+          $("#mainApp").hidden = true;
+          $("#mainNav").hidden = true;
+          $("#authWrap").hidden = false;
+          $("#loginPass").value = "";
+          showAuthView("login");
+          window.scrollTo({ top: 0 });
+          showToast("Logged out");
+        });
+        setIOUI();
+
+        /* ---------- Profile switches ---------- */
+        $$("[data-switch]").forEach(function (sw) {
+          sw.addEventListener("click", function () {
+            var on = sw.getAttribute("aria-checked") === "true";
+            sw.setAttribute("aria-checked", on ? "false" : "true");
+            if (sw.id === "hideSwitch") setHidden(!on);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
